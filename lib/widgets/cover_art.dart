@@ -10,6 +10,9 @@ class CoverArt extends StatelessWidget {
     this.radius = 12,
     this.circle = false,
     this.pixels,
+    this.smooth = false,
+    this.step = 1,
+    this.under,
   });
 
   final String coverKey;
@@ -18,14 +21,33 @@ class CoverArt extends StatelessWidget {
 
   final bool circle;
   final int? pixels;
+  final bool smooth;
+  final int step;
+  final Widget? under;
+
+  static int decodeWidth(double pixels, int step) =>
+      (pixels / step).ceil() * step;
+
+  static ImageProvider? imageOf(
+    BuildContext context,
+    String coverKey,
+    double size,
+  ) {
+    final file = CoverStore.fileFor(coverKey);
+    if (file == null) return null;
+    final wanted = size * MediaQuery.devicePixelRatioOf(context);
+    return ResizeImage(FileImage(file), width: wanted.round());
+  }
 
   @override
   Widget build(BuildContext context) {
     final file = CoverStore.fileFor(coverKey);
     final blocks = pixels;
+    final wanted = size * MediaQuery.devicePixelRatioOf(context);
     final px =
-        blocks ?? (size * MediaQuery.devicePixelRatioOf(context)).round();
+        blocks ?? (step > 1 ? decodeWidth(wanted, step) : wanted.round());
     final placeholder = _Placeholder(size: size);
+    final under = this.under;
 
     final Widget image = file == null
         ? placeholder
@@ -36,9 +58,14 @@ class CoverArt extends StatelessWidget {
             fit: BoxFit.cover,
             cacheWidth: px,
             gaplessPlayback: true,
-            filterQuality: blocks == null
+            filterQuality: blocks == null || smooth
                 ? FilterQuality.medium
                 : FilterQuality.none,
+            frameBuilder: under == null
+                ? null
+                : (_, image, frame, ready) => ready || frame != null
+                      ? image
+                      : Stack(fit: StackFit.expand, children: [under, image]),
             errorBuilder: (_, _, _) => placeholder,
           );
 
@@ -52,6 +79,24 @@ class CoverArt extends StatelessWidget {
             ),
     );
   }
+}
+
+class FramedCover extends StatelessWidget {
+  const FramedCover({super.key, required this.cover});
+
+  static const radius = 18.0;
+
+  final CoverArt cover;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    position: DecorationPosition.foreground,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: Colors.white24),
+    ),
+    child: cover,
+  );
 }
 
 class _Placeholder extends StatelessWidget {

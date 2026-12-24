@@ -37,6 +37,11 @@ class EggAccent extends StatelessWidget {
 LyricStylePiece? eggLyricStyle(BuildContext context) => context
     .select<EasterEggController?, LyricStylePiece?>((c) => c?.show?.lyricStyle);
 
+LyricStylePiece? Function(Duration at) eggLyricStyleAt(BuildContext context) {
+  final show = context.select<EasterEggController?, EggShow?>((c) => c?.show);
+  return (at) => show?.lyricStyleAt(at);
+}
+
 class EggTint extends StatelessWidget {
   const EggTint({super.key});
 
@@ -86,14 +91,29 @@ class EggLyrics {
 
   static TextStyle style(TextStyle base, LyricStylePiece? look) {
     if (look == null) return base;
+    final smear = look.smear;
     return base.copyWith(
       fontFamily: look.font ?? base.fontFamily,
       fontWeight: look.weight ?? base.fontWeight,
       fontStyle: look.italic ? FontStyle.italic : base.fontStyle,
       letterSpacing:
           look.spacing ?? (look.font != null ? 0 : base.letterSpacing),
+      shadows: smear == null ? base.shadows : smearOf(smear),
     );
   }
+
+  static List<Shadow> smearOf(Color color) => [
+    Shadow(
+      color: color.withValues(alpha: 0.55),
+      offset: const Offset(2.4, 0),
+      blurRadius: 3,
+    ),
+    Shadow(
+      color: color.withValues(alpha: 0.35),
+      offset: const Offset(-1.8, 0.6),
+      blurRadius: 6,
+    ),
+  ];
 
   static Color lit(LyricStylePiece? look, Color fallback) =>
       look?.lit ?? fallback;
@@ -153,6 +173,13 @@ class EggLyrics {
             0,
             EggLyricFx.stepRise(lift, eased, progress > 0 ? since : -1),
           ),
+          LyricMotion.still => Offset.zero,
+          LyricMotion.magnet =>
+            rise +
+                Offset(
+                  EggLyricFx.magnetPull(progress > 0 ? since : -1, index),
+                  0,
+                ),
         };
   }
 
@@ -215,6 +242,25 @@ class EggFont {
 
   static int? pixelsOf(BuildContext context) =>
       context.select<EasterEggController?, int?>((c) => c?.show?.retro?.pixels);
+
+  static bool smoothOf(BuildContext context) =>
+      context.select<EasterEggController?, bool>(
+        (c) => c?.show?.retro?.smooth ?? false,
+      );
+
+  static TextStyle title(BuildContext context, TextStyle style) {
+    final (family, scale) = context
+        .select<EasterEggController?, (String?, double)>(
+          (c) => (c?.show?.retro?.titleFont, c?.show?.retro?.titleScale ?? 1),
+        );
+    if (family == null) return apply(context, style);
+    return style.copyWith(
+      fontFamily: family,
+      fontSize: (style.fontSize ?? 22) * scale,
+      fontWeight: FontWeight.w400,
+      letterSpacing: 0,
+    );
+  }
 
   static TextStyle apply(BuildContext context, TextStyle style) {
     final retro = context.select<EasterEggController?, RetroPiece?>(

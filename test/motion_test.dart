@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foryou_music/app/motion.dart';
@@ -167,5 +168,86 @@ void main() {
     expect(tester.getTopLeft(find.byType(Scaffold).last).dy, lessThan(0));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.byType(Scaffold).last), Offset.zero);
+  });
+
+  for (final motion in ScreenMotion.values) {
+    if (motion == ScreenMotion.player) continue;
+    testWidgets('${motion.name}: back mid entrance turns around from there', (
+      tester,
+    ) async {
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: nav,
+          home: const Scaffold(body: Text('base')),
+        ),
+      );
+      final page = find.text('next');
+      (Rect, double) look() => (
+        tester.getRect(page),
+        tester
+            .widgetList<FadeTransition>(
+              find.ancestor(of: page, matching: find.byType(FadeTransition)),
+            )
+            .fold(1.0, (v, f) => v * f.opacity.value),
+      );
+
+      for (final share in [0.35, 0.5, 0.7]) {
+        nav.currentState!.push(
+          MotionRoute<void>(
+            motion: motion,
+            builder: (_) => const Scaffold(body: Text('next')),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(motionSlots[motion]!.duration * (share - 0.05));
+        final (earlier, _) = look();
+        await tester.pump(motionSlots[motion]!.duration * 0.05);
+        final (place, seen) = look();
+        final pace = (place.topLeft - earlier.topLeft).distance;
+
+        nav.currentState!.pop();
+        await tester.pump();
+        expect(look(), (place, seen));
+        await tester.pump(const Duration(milliseconds: 16));
+        final (after, dimmer) = look();
+        expect((after.topLeft - place.topLeft).distance, lessThan(pace + 4));
+        expect((seen - dimmer).abs(), lessThan(0.2));
+        await tester.pumpAndSettle();
+        expect(page, findsNothing);
+      }
+    });
+  }
+
+  testWidgets('a closed page leaves none of its curves behind', (tester) async {
+    var curves = 0;
+    void count(ObjectEvent event) {
+      if (event.object is! CurvedAnimation) return;
+      if (event is ObjectCreated) curves++;
+      if (event is ObjectDisposed) curves--;
+    }
+
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: nav,
+        home: const Scaffold(body: Text('base')),
+      ),
+    );
+    FlutterMemoryAllocations.instance.addListener(count);
+    addTearDown(() => FlutterMemoryAllocations.instance.removeListener(count));
+    for (final motion in ScreenMotion.values) {
+      nav.currentState!.push(
+        MotionRoute<void>(
+          motion: motion,
+          builder: (_) => const Scaffold(body: Text('next')),
+        ),
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 16));
+      expect(curves, lessThan(12), reason: motion.name);
+      nav.currentState!.pop();
+      await tester.pumpAndSettle(const Duration(milliseconds: 16));
+      expect(curves, 0, reason: motion.name);
+    }
   });
 }

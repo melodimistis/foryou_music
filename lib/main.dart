@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:foryou_music/l10n/l10n.dart';
 import 'package:foryou_music/providers/collections_controller.dart';
 import 'package:foryou_music/easter_eggs/app_tint.dart';
 import 'package:foryou_music/easter_eggs/easter_egg_controller.dart';
@@ -23,6 +25,7 @@ import 'package:foryou_music/app/scroll_behavior.dart';
 import 'package:foryou_music/app/theme.dart';
 import 'package:foryou_music/providers/player_controller.dart';
 import 'package:foryou_music/providers/notice_controller.dart';
+import 'package:foryou_music/providers/room_controller.dart';
 import 'package:foryou_music/providers/update_controller.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:foryou_music/providers/settings_controller.dart';
@@ -41,6 +44,10 @@ import 'package:foryou_music/services/yoru_messages/yoru_messenger.dart';
 import 'package:foryou_music/providers/yoru_messages_controller.dart';
 import 'package:foryou_music/services/metadata/metadata_reader.dart';
 import 'package:foryou_music/services/source_scanner/local_folder_scanner.dart';
+import 'package:foryou_music/desktop_windows/desktop_views.dart';
+import 'package:foryou_music/desktop_windows/window_frame.dart';
+import 'package:foryou_music/desktop_windows/window_hub.dart';
+import 'package:foryou_music/services/home_widget/home_widget_bridge.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,8 +85,11 @@ Future<void> main() async {
 
   final engine = MixEngine();
   final equalizer = await EqualizerController.open(AudioFx.platform());
-  engine.sessionsStream.listen(equalizer.setSessions);
-  unawaited(equalizer.setSessions(engine.sessions));
+  int? roomSession;
+  void syncSessions() =>
+      unawaited(equalizer.setSessions({...engine.sessions, ?roomSession}));
+  engine.sessionsStream.listen((_) => syncSessions());
+  syncSessions();
 
   final player = PlayerController(
     engine,
@@ -110,6 +120,20 @@ Future<void> main() async {
   unawaited(updates.installer?.clean());
 
   final lyricsService = LyricsService();
+  final room =
+      RoomController(
+          player: player,
+          settings: settings,
+          notices: notices,
+          lyrics: lyricsService,
+          songById: library.songById,
+          recordPlay: library.recordPlay,
+        )
+        ..onAudioSession = (id) {
+          roomSession = id;
+          syncSessions();
+        };
+  library.addListener(room.refreshSongs);
   final eggs = EasterEggController(
     player: player,
     hasSyncedLyrics: (song) async =>
@@ -125,32 +149,56 @@ Future<void> main() async {
     messenger: YoruMessenger.supported ? YoruMessenger() : null,
   );
 
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider.value(value: yoru),
-        ChangeNotifierProvider.value(value: library),
-        ChangeNotifierProvider.value(value: collections),
-        ChangeNotifierProvider.value(value: customCovers),
-        ChangeNotifierProvider.value(value: settings),
-        ChangeNotifierProvider.value(value: equalizer),
-        ChangeNotifierProvider(create: (_) => ShellController()),
-        ChangeNotifierProvider.value(value: notices),
-        ChangeNotifierProvider.value(value: updates),
-        Provider.value(value: lyricsService),
-        Provider.value(value: messages),
-        ChangeNotifierProvider.value(value: player),
-        ChangeNotifierProvider.value(value: eggs),
-        ChangeNotifierProvider.value(value: memories),
-      ],
-      child: ForYouApp(
-        skipWelcome: settings.skipWelcome,
-        onboarded: settings.onboarded,
-      ),
-    ),
+  final windows = await WindowHub.start(settings);
+  final app = ForYouApp(
+    skipWelcome: settings.skipWelcome,
+    onboarded: settings.onboarded,
+    frame: windows == null
+        ? null
+        : (child) =>
+              WindowFrame(view: windows.mainView, titleBar: true, child: child),
   );
+  final root = MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: yoru),
+      ChangeNotifierProvider.value(value: library),
+      ChangeNotifierProvider.value(value: collections),
+      ChangeNotifierProvider.value(value: customCovers),
+      ChangeNotifierProvider.value(value: settings),
+      ChangeNotifierProvider.value(value: equalizer),
+      ChangeNotifierProvider(create: (_) => ShellController()),
+      ChangeNotifierProvider.value(value: notices),
+      ChangeNotifierProvider.value(value: updates),
+      Provider.value(value: lyricsService),
+      Provider.value(value: messages),
+      ChangeNotifierProvider.value(value: player),
+      ChangeNotifierProvider.value(value: room),
+      ChangeNotifierProvider.value(value: eggs),
+      ChangeNotifierProvider.value(value: memories),
+      if (windows != null) ChangeNotifierProvider.value(value: windows),
+    ],
+    child: windows == null ? app : DesktopViews(main: app),
+  );
+  if (windows == null) {
+    runApp(root);
+  } else {
+    runWidget(root);
+    unawaited(windows.restore());
+  }
 
-  unawaited(player.restore(library.songById));
+  final restored = player.restore(library.songById);
+  unawaited(restored);
+  if (HomeWidgetBridge.supported) {
+    unawaited(
+      HomeWidgetBridge(
+        player: player,
+        collections: collections,
+        yoru: yoru,
+        lyrics: lyricsService.load,
+        language: settings,
+      ).start(ready: restored),
+    );
+  }
   unawaited(library.scanAll());
   void checkSoon() => unawaited(
     Future<void>.delayed(const Duration(seconds: 6), updates.checkIfDue),
@@ -170,20 +218,45 @@ Future<void> main() async {
 }
 
 class ForYouApp extends StatelessWidget {
-  const ForYouApp({super.key, this.skipWelcome = false, this.onboarded = true});
+  const ForYouApp({
+    super.key,
+    this.skipWelcome = false,
+    this.onboarded = true,
+    this.frame,
+  });
 
   final bool skipWelcome;
   final bool onboarded;
+  final Widget Function(Widget child)? frame;
 
   @override
   Widget build(BuildContext context) {
+    final chosen = Language.localeFor(
+      context.select<SettingsController?, String>(
+        (s) => s?.language ?? Language.system,
+      ),
+    );
     return MaterialApp(
       title: 'ForYou Music',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const ForYouScrollBehavior(),
-      builder: (context, child) => EggAppTint(
-        child: NoticeLayer(child: EasterEggLayer(child: child!)),
-      ),
+      locale: chosen,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      localeListResolutionCallback: (device, _) =>
+          Language.resolve(chosen, device),
+      builder: (context, child) {
+        Language.current = context.l;
+        final app = EggAppTint(
+          child: NoticeLayer(child: EasterEggLayer(child: child!)),
+        );
+        return frame?.call(app) ?? app;
+      },
       theme: buildAppTheme(),
       home: !onboarded
           ? const OnboardingPage()

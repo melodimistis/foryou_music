@@ -1,8 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:foryou_music/app/theme.dart';
 import 'package:foryou_music/widgets/yoru_avatar.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'app_glass.dart';
 
 class MiniPlayer extends StatelessWidget {
   static const double height = 64;
@@ -32,9 +32,7 @@ class MiniPlayer extends StatelessWidget {
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: translucent
-            ? AppColors.surface.withValues(alpha: 0.6)
-            : AppColors.surface,
+        color: translucent ? Colors.transparent : AppColors.surface,
         borderRadius: radius,
       ),
       child: Row(
@@ -97,12 +95,9 @@ class MiniPlayer extends StatelessWidget {
       ),
     );
     final body = translucent
-        ? ClipRRect(
-            borderRadius: radius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-              child: bar,
-            ),
+        ? AppGlass.surface(
+            shape: const LiquidRoundedSuperellipse(borderRadius: 20),
+            child: bar,
           )
         : bar;
 

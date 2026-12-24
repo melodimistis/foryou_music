@@ -2583,6 +2583,1775 @@ const eggRegistry = <EggEntry>[
       ),
     ],
   ),
+  EggEntry(
+    title: 'Loose',
+    artists: ['Daniel Caesar'],
+    durationsMs: [185529],
+    albums: ['Freudian'],
+    years: [2017],
+    tracks: [5],
+    pieces: [
+      AppTintPiece(dark: _looseStorm, light: Color(0xFFD5DBE2)),
+      ParticlePiece(
+        ParticlePreset.rain,
+        count: 34,
+        group: 1,
+        colors: [Color(0xFF9AA8B6), Color(0xFFC9D2DC)],
+      ),
+      LightPiece(
+        color: Color(0xFFFFE3A0),
+        darkness: 0.15,
+        sway: 0.4,
+        flicker: 0.05,
+        motes: 14,
+        moteColors: [Color(0xFFFFF1C9), Color(0xFFFFFFFF)],
+        moteShape: ParticleShape.sparkle,
+      ),
+      ThemePiece(
+        top: Color(0xFF34465A),
+        bottom: Color(0xFF06080B),
+        accent: Color(0xFF8CC8F2),
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero),
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 1),
+        EggMoment.ambient(
+          Duration(milliseconds: 8915),
+          1,
+          fade: Duration(milliseconds: 2500),
+          group: 1,
+        ),
+        EggMoment.flash(Duration(milliseconds: 11624), Color(0x88E6EEFF)),
+        EggMoment.shake(
+          Duration(milliseconds: 11624),
+          strength: 0.4,
+          length: Duration(milliseconds: 380),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 24067),
+          Color(0x33FFFFFF),
+          length: Duration(milliseconds: 400),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 24067),
+          strength: 0.25,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 50021),
+          Color(0x33FFFFFF),
+          length: Duration(milliseconds: 400),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 50021),
+          strength: 0.25,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 52461),
+          strength: 0.35,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.flash(Duration(milliseconds: 79075), Color(0x55FFFFFF)),
+        EggMoment.shake(
+          Duration(milliseconds: 79075),
+          strength: 0.5,
+          length: Duration(milliseconds: 420),
+        ),
+        EggMoment.tint(Duration(milliseconds: 83915), _looseSky),
+        EggMoment.ambient(
+          Duration(milliseconds: 83915),
+          0,
+          fade: Duration(milliseconds: 3000),
+          group: 1,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 83915),
+          1,
+          fade: Duration(milliseconds: 4000),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 83915),
+          Color(0x66FFE3A0),
+          length: Duration(milliseconds: 1500),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 116296),
+          AppTintPiece(
+            dark: Color(0xFF1A1526),
+            light: Color(0xFFE6DDEE),
+            fade: Duration(seconds: 3),
+          ),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 116296),
+          0.35,
+          fade: Duration(seconds: 3),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 147916),
+          AppTintPiece(
+            dark: Color(0xFF241418),
+            light: Color(0xFFFFE2CF),
+            fade: Duration(seconds: 4),
+          ),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 147916),
+          0.8,
+          fade: Duration(seconds: 4),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 161508),
+          AppTintPiece(
+            dark: Color(0xFF07080C),
+            light: Color(0xFF9AA3AE),
+            fade: Duration(seconds: 8),
+          ),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 161508),
+          0,
+          fade: Duration(seconds: 8),
+        ),
+      ]),
+      PhoneCallPiece(
+        ring: Duration(milliseconds: 158600),
+        answer: Duration(milliseconds: 160800),
+        end: Duration(milliseconds: 185000),
+        saveAt: Duration(milliseconds: 181000),
+        number: '081-3XX8-X902',
+        accent: Color(0xFF8CC8F2),
+        bubble: Color(0xFF34465A),
+        lines: [
+          PhoneLine(Duration(milliseconds: 161000), 'Hello?'),
+          PhoneLine(
+            Duration(milliseconds: 167000),
+            'Yeah, sorry, I was just getting everything out right now',
+          ),
+          PhoneLine(Duration(milliseconds: 170000), "I'll be outside"),
+          PhoneLine(
+            Duration(milliseconds: 176000),
+            'Sorry, I was actually just gonna take my phone',
+          ),
+          PhoneLine(Duration(milliseconds: 179000), 'Take it', mine: true),
+          PhoneLine(
+            Duration(milliseconds: 181000),
+            'So write down any phone number if you need it',
+          ),
+        ],
+      ),
+      LyricStylePiece(
+        until: Duration(milliseconds: 110000),
+        motion: LyricMotion.float,
+        lit: Color(0xFFDCE6F0),
+        dim: Color(0x55FFFFFF),
+        weight: FontWeight.w800,
+        italic: true,
+        hot: {'coward', 'king', 'power', 'yourself'},
+        ghost: LyricGhost(
+          marks: {''},
+          colors: [Color(0xFF8CC8F2), Color(0xFF9AA8B6)],
+        ),
+        spin: {'loose'},
+        neon: {'free'},
+        neonColor: Color(0xFFFFE3A0),
+        sparks: LyricSparks(
+          shapes: [ParticleShape.drop],
+          colors: [Color(0xFFB9D3EE), Color(0xFFE6EEF6)],
+          perWord: 0,
+          perKeyword: 7,
+          keywords: {'rain', 'thunder', 'free'},
+          keywordShapes: {
+            'rain': ParticleShape.drop,
+            'thunder': ParticleShape.bolt,
+            'free': ParticleShape.sparkle,
+          },
+          shapeColors: {
+            ParticleShape.drop: [Color(0xFFB9D3EE), Color(0xFFE6EEF6)],
+            ParticleShape.bolt: [Color(0xFFFFE3A0), Color(0xFFFFF4C2)],
+            ParticleShape.sparkle: [Color(0xFFFFE3A0), Color(0xFFFFFFFF)],
+          },
+          edge: Color(0xFF1A2430),
+        ),
+        gapShape: ParticleShape.cloud,
+        gapColors: [Color(0xFFC9D2DC), Color(0xFFE6EEF6), Color(0xFFC9D2DC)],
+      ),
+      LyricStylePiece(
+        from: Duration(milliseconds: 110000),
+        lit: Color(0xFFF6F1EA),
+        dim: Color(0x66FFFFFF),
+        weight: FontWeight.w700,
+        fade: {'anymore', 'door', 'never'},
+        sparks: LyricSparks(
+          shapes: [ParticleShape.cloud],
+          colors: [Color(0xFFE6DDEE), Color(0xFFFFFFFF)],
+          perWord: 0,
+          perKeyword: 6,
+          keywords: {'dreams'},
+          keywordShapes: {'dreams': ParticleShape.cloud},
+          edge: null,
+        ),
+        gapShape: ParticleShape.cloud,
+        gapColors: [Color(0xFFE6DDEE), Color(0xFFFFFFFF), Color(0xFFE6DDEE)],
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'Always',
+    artists: ['Daniel Caesar'],
+    durationsMs: [225319],
+    albums: ['NEVER ENOUGH (Bonus Version)', 'NEVER ENOUGH'],
+    years: [2023],
+    tracks: [6],
+    pieces: [
+      AppTintPiece(dark: Color(0xFF060A30), light: Color(0xFFD6DAFF)),
+      RetroPiece(
+        font: 'YoungSerif',
+        titleFont: 'MeieScript',
+        titleScale: 1.45,
+        pixels: 80,
+        smooth: true,
+        scanlines: 0.35,
+      ),
+      GrainPiece(amount: 0.45, tint: _alwaysInk),
+      FilmPiece(
+        scratches: 0.5,
+        dust: 0.7,
+        flicker: 0.6,
+        color: Color(0xFFBFC8FF),
+      ),
+      NightSkyPiece(stars: 40, tint: Color(0xFF070B3A)),
+      ParticlePiece(
+        ParticlePreset.fireflies,
+        count: 9,
+        group: 1,
+        colors: [Color(0xFFDDE4FF), Color(0xFFFFFFFF), Color(0xFF9FB0FF)],
+      ),
+      ThemePiece(
+        top: Color(0xFF1B26A8),
+        bottom: Color(0xFF02031A),
+        accent: Color(0xFF9AA8FF),
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero),
+        EggMoment.tint(
+          Duration(milliseconds: 103810),
+          AppTintPiece(
+            dark: Color(0xFF0C1650),
+            light: Color(0xFFE2E8FF),
+            fade: Duration(seconds: 2),
+          ),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 113002),
+          Color(0x44B8C2FF),
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 113919),
+          Color(0x44B8C2FF),
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 114824),
+          Color(0x44B8C2FF),
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 115691),
+          Color(0x55B8C2FF),
+          length: Duration(milliseconds: 450),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 115691),
+          strength: 0.3,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.tint(Duration(milliseconds: 119011), _alwaysBlue),
+        EggMoment.ambient(
+          Duration(milliseconds: 181644),
+          1,
+          fade: Duration(milliseconds: 2500),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 181644),
+          Color(0x55DDE4FF),
+          length: Duration(milliseconds: 1200),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 188712),
+          AppTintPiece(
+            dark: Color(0xFF14206A),
+            light: Color(0xFFEAF0FF),
+            fade: Duration(seconds: 4),
+          ),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 188712),
+          Color(0x66DDE4FF),
+          length: Duration(milliseconds: 1800),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 201495),
+          Color(0x44FFFFFF),
+          length: Duration(milliseconds: 2000),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 205000),
+          AppTintPiece(
+            dark: Color(0xFF060A30),
+            light: Color(0xFFD6DAFF),
+            fade: Duration(seconds: 8),
+          ),
+        ),
+      ]),
+      LyricStylePiece(
+        motion: LyricMotion.still,
+        font: 'YoungSerif',
+        weight: FontWeight.w400,
+        lit: Color(0xFFEFF1FF),
+        dim: Color(0x66C8D0FF),
+        smear: _alwaysInk,
+        neon: {'always'},
+        neonColor: Color(0xFFB8C2FF),
+        fade: {'ways'},
+        ghost: LyricGhost(
+          marks: {'fussing', 'lying'},
+          colors: [_alwaysInk, Color(0xFF9FB0FF)],
+        ),
+        sparks: LyricSparks(
+          shapes: [ParticleShape.firefly],
+          colors: [Color(0xFFDDE4FF), Color(0xFFFFFFFF)],
+          perWord: 0,
+          perKeyword: 7,
+          keywords: {'stars', 'sun', 'here'},
+          keywordShapes: {
+            'stars': ParticleShape.star,
+            'sun': ParticleShape.sparkle,
+            'here': ParticleShape.firefly,
+          },
+          shapeColors: {
+            ParticleShape.star: [Color(0xFFFFFFFF), Color(0xFFDDE4FF)],
+            ParticleShape.sparkle: [Color(0xFFEAF0FF), Color(0xFFFFFFFF)],
+            ParticleShape.firefly: [Color(0xFFDDE4FF), Color(0xFFFFFFFF)],
+          },
+          edge: null,
+        ),
+        gapShape: ParticleShape.firefly,
+        gapColors: [Color(0xFF9FB0FF), Color(0xFFDDE4FF), Color(0xFF9FB0FF)],
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'Best Friend',
+    artists: ['Rex Orange County'],
+    durationsMs: [262237],
+    albums: ['Best Friend - Single', 'Best Friend'],
+    years: [2017],
+    tracks: [1],
+    pieces: [
+      AppTintPiece(dark: Color(0xFF1A1511), light: Color(0xFFF6F1EA)),
+      ParticlePiece(
+        ParticlePreset.bubbles,
+        shape: ParticleShape.balloon,
+        count: 12,
+        size: 1.9,
+        speed: 0.7,
+        group: 1,
+        colors: _foil,
+      ),
+      ParticlePiece(
+        ParticlePreset.confetti,
+        count: 36,
+        group: 2,
+        colors: [
+          Color(0xFFE4E7EB),
+          Color(0xFFFFFFFF),
+          Color(0xFFE8C77A),
+          Color(0xFFBFC5CD),
+        ],
+      ),
+      StickerPiece(
+        ParticleShape.balloon,
+        shapes: [ParticleShape.balloon, ParticleShape.star],
+        colors: _foil,
+      ),
+      ThemePiece(
+        top: Color(0xFF6A5A4A),
+        bottom: Color(0xFF0E0B09),
+        accent: Color(0xFFD5DAE0),
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 1),
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 2),
+        EggMoment.shake(
+          Duration(milliseconds: 9897),
+          strength: 0.3,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 10497),
+          strength: 0.3,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 30383), 0.6, group: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 43488),
+          Color(0x44E4E7EB),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 74137),
+          1,
+          fade: Duration(milliseconds: 200),
+          group: 2,
+        ),
+        EggMoment.ambient(Duration(milliseconds: 74137), 1, group: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 74137),
+          Color(0x55FFF4D6),
+          length: Duration(milliseconds: 800),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 169564),
+          AppTintPiece(
+            dark: Color(0xFF111113),
+            light: Color(0xFFBDBDC2),
+            fade: Duration(seconds: 2),
+          ),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 169564),
+          0.12,
+          fade: Duration(seconds: 5),
+          group: 1,
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 182528),
+          AppTintPiece(
+            dark: Color(0xFF1A1511),
+            light: Color(0xFFF6F1EA),
+            fade: Duration(seconds: 2),
+          ),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 182528), 0.8, group: 1),
+        EggMoment.ambient(Duration(milliseconds: 204443), 1, group: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 250320),
+          Color(0x33FFFFFF),
+          length: Duration(milliseconds: 1500),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 250320),
+          0,
+          fade: Duration(seconds: 10),
+          group: 1,
+        ),
+      ]),
+      LyricStylePiece(
+        motion: LyricMotion.bounce,
+        lit: Color(0xFFF7F8FA),
+        dim: Color(0x66FFFFFF),
+        weight: FontWeight.w800,
+        fill: [Color(0xFFFFFFFF), Color(0xFFC3C9D1)],
+        outline: Color(0x66303438),
+        hype: {'best friend'},
+        tears: {'cry'},
+        tearColor: Color(0xFFDDE2E8),
+        ghost: LyricGhost(
+          marks: {"I say that I'm happy", 'no, no, no', 'No, no, no'},
+          colors: [Color(0xFFBFC5CD), Color(0xFF6E7681)],
+        ),
+        sparks: LyricSparks(
+          shapes: [ParticleShape.balloon, ParticleShape.star],
+          colors: _foil,
+          perWord: 0,
+          perHype: 3,
+          perKeyword: 7,
+          keywords: {'great', 'fan', 'one'},
+          keywordShapes: {
+            'great': ParticleShape.star,
+            'fan': ParticleShape.balloon,
+            'one': ParticleShape.star,
+          },
+          edge: Color(0xFF3A3F45),
+        ),
+        gapShape: ParticleShape.balloon,
+        gapColors: [Color(0xFFBFC5CD), Color(0xFFE4E7EB), Color(0xFFBFC5CD)],
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'Happiness',
+    artists: ['Rex Orange County'],
+    durationsMs: [279699],
+    albums: ['Apricot Princess'],
+    years: [2017],
+    tracks: [10],
+    pieces: [
+      AppTintPiece(dark: Color(0xFF041A18), light: Color(0xFFCDEBE4)),
+      LightPiece(
+        color: Color(0xFFD9FFF6),
+        darkness: 0.3,
+        sway: 0.15,
+        flicker: 0.35,
+        motes: 10,
+        moteColors: [Color(0xFFBFF3E8), Color(0xFFFFFFFF)],
+        moteShape: ParticleShape.bubble,
+      ),
+      ParticlePiece(
+        ParticlePreset.bubbles,
+        count: 14,
+        speed: 0.6,
+        group: 1,
+        colors: [Color(0xFF7FD8C8), Color(0xFFBFF3E8), Color(0xFFE6FFFA)],
+      ),
+      ParticlePiece(
+        ParticlePreset.fireflies,
+        count: 22,
+        group: 2,
+        colors: [Color(0xFFFFB27A), Color(0xFFFFD7B0), Color(0xFFFFE9C9)],
+      ),
+      ParticlePiece(
+        ParticlePreset.sakura,
+        count: 14,
+        speed: 0.8,
+        group: 2,
+        colors: [Color(0xFFF5A15A), Color(0xFFFFC48A), Color(0xFFFFE0BF)],
+      ),
+      CurtainPiece(
+        peeks: [(Duration(milliseconds: 26350), Duration(milliseconds: 3200))],
+        close: Duration(milliseconds: 245000),
+        closeLength: Duration(seconds: 25),
+        peek: 0.4,
+        color: Color(0xFFF0A066),
+        shade: Color(0xFF8A4520),
+        trim: Color(0xFFFFE0B8),
+      ),
+      ThemePiece(
+        top: Color(0xFF1C544C),
+        bottom: Color(0xFF020F0D),
+        accent: Color(0xFFF5A15A),
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 2),
+        EggMoment.tint(Duration(milliseconds: 41556), _happyFaded),
+        EggMoment.flash(
+          Duration(milliseconds: 49535),
+          Color(0x40FFB37A),
+          length: Duration(milliseconds: 1800),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 55236),
+          Color(0x30FFB37A),
+          length: Duration(milliseconds: 1400),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 62096),
+          Color(0x30FFB37A),
+          length: Duration(milliseconds: 1400),
+        ),
+        EggMoment.tint(Duration(milliseconds: 54385), _happyPool),
+        EggMoment.tint(Duration(milliseconds: 95918), _happyFaded),
+        EggMoment.flash(
+          Duration(milliseconds: 103855),
+          Color(0x40FFB37A),
+          length: Duration(milliseconds: 1800),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 109484),
+          Color(0x50FFB37A),
+          length: Duration(milliseconds: 2000),
+        ),
+        EggMoment.tint(Duration(milliseconds: 151395), _happyPool),
+        EggMoment.flash(
+          Duration(milliseconds: 181076),
+          Color(0x99FFB37A),
+          length: Duration(milliseconds: 1800),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 181076),
+          AppTintPiece(
+            dark: Color(0xFF2A1407),
+            light: Color(0xFFFFE7CF),
+            fade: Duration(milliseconds: 2500),
+          ),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 181076),
+          0,
+          fade: Duration(seconds: 3),
+          group: 1,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 181076),
+          1,
+          fade: Duration(seconds: 2),
+          group: 2,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 230000),
+          0.4,
+          fade: Duration(seconds: 10),
+          group: 2,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 245000),
+          0,
+          fade: Duration(seconds: 20),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 268000),
+          AppTintPiece(
+            dark: Color(0xFF0A0605),
+            light: Color(0xFFB09886),
+            fade: Duration(seconds: 11),
+          ),
+        ),
+      ]),
+      LyricStylePiece(
+        motion: LyricMotion.float,
+        lit: Color(0xFFEFFFFB),
+        dim: Color(0x66FFFFFF),
+        weight: FontWeight.w700,
+        neon: {'happy', 'proud', 'am'},
+        neonColor: Color(0xFFFFB27A),
+        fade: {'forget', 'things'},
+        bright: {'like to be happy', 'still be proud', 'I am the one'},
+        sparks: LyricSparks(
+          shapes: [ParticleShape.bubble],
+          colors: [Color(0xFFBFF3E8), Color(0xFFFFFFFF)],
+          perWord: 0,
+          perKeyword: 8,
+          keywords: {'roses', 'happy', 'proud', 'am'},
+          keywordShapes: {
+            'roses': ParticleShape.rose,
+            'happy': ParticleShape.sparkle,
+            'proud': ParticleShape.heart,
+            'am': ParticleShape.heart,
+          },
+          shapeColors: {
+            ParticleShape.rose: [Color(0xFFF5A15A), Color(0xFFFF8A6B)],
+            ParticleShape.sparkle: [Color(0xFFFFB27A), Color(0xFFFFE9C9)],
+            ParticleShape.heart: [Color(0xFFFFB27A), Color(0xFFFFD7B0)],
+          },
+          edge: null,
+        ),
+        gapShape: ParticleShape.bubble,
+        gapColors: [Color(0xFF7FD8C8), Color(0xFFBFF3E8), Color(0xFF7FD8C8)],
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'Magnets',
+    artists: ['NIKI'],
+    durationsMs: [217259],
+    albums: ['Buzz'],
+    years: [2024],
+    tracks: [7],
+    pieces: [
+      _magnetsBlue,
+      LightPiece(
+        shape: LightShape.screen,
+        color: Color(0xFF8FB0FF),
+        darkness: 0.35,
+        sway: 0.3,
+        flicker: 0.25,
+        motes: 8,
+        moteColors: [Color(0xFFF2F6FF), Color(0xFFFF8A7E)],
+        moteShape: ParticleShape.sparkle,
+      ),
+      ParticlePiece(
+        ParticlePreset.fireflies,
+        shape: ParticleShape.sparkle,
+        count: 18,
+        group: 1,
+        colors: [_magnetRed, _magnetBlue, Color(0xFFF2F6FF)],
+      ),
+      StickerPiece(
+        ParticleShape.magnet,
+        shapes: [ParticleShape.magnet, ParticleShape.bolt],
+        count: 3,
+        colors: [_magnetRed, _magnetBlue, Color(0xFFF2F6FF)],
+      ),
+      ThumbPiece(
+        shape: ParticleShape.magnet,
+        color: _magnetRed,
+        outline: Color(0xFFF2F6FF),
+        size: 11,
+      ),
+      ThemePiece(
+        top: Color(0xFF5A1712),
+        bottom: Color(0xFF07112B),
+        accent: Color(0xFF7EA2FF),
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 1),
+        EggMoment.tint(Duration(milliseconds: 58763), _magnetsRedTint),
+        EggMoment.flash(
+          Duration(milliseconds: 58763),
+          Color(0x44C2362B),
+          length: Duration(milliseconds: 700),
+        ),
+        EggMoment.shake(Duration(milliseconds: 63236), strength: 0.4),
+        EggMoment.shake(
+          Duration(milliseconds: 94351),
+          strength: 0.25,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 95583),
+          strength: 0.3,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 96815),
+          strength: 0.35,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.tint(Duration(milliseconds: 99256), _magnetsBlue),
+        EggMoment.ambient(
+          Duration(milliseconds: 101738),
+          1,
+          fade: Duration(seconds: 1),
+          group: 1,
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 101738),
+          strength: 0.2,
+          length: Duration(milliseconds: 150),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 101938),
+          strength: 0.2,
+          length: Duration(milliseconds: 150),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 102138),
+          strength: 0.2,
+          length: Duration(milliseconds: 150),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 113242),
+          Color(0x33F2F6FF),
+          length: Duration(milliseconds: 500),
+        ),
+        EggMoment.shake(Duration(milliseconds: 131975), strength: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 131975),
+          Color(0x66C2362B),
+          length: Duration(milliseconds: 700),
+        ),
+        EggMoment.tint(Duration(milliseconds: 137224), _magnetsViolet),
+        EggMoment.flash(
+          Duration(milliseconds: 147246),
+          Color(0x55BFD4FF),
+          length: Duration(milliseconds: 400),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 147246),
+          strength: 0.5,
+          length: Duration(milliseconds: 250),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 147646),
+          Color(0x33BFD4FF),
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.shake(Duration(milliseconds: 156914), strength: 0.8),
+        EggMoment.flash(
+          Duration(milliseconds: 156914),
+          Color(0x66F2F6FF),
+          length: Duration(milliseconds: 600),
+        ),
+        EggMoment.tint(Duration(milliseconds: 156914), _magnetsRedTint),
+        EggMoment.shake(Duration(milliseconds: 161653), strength: 0.4),
+        EggMoment.shake(
+          Duration(milliseconds: 192761),
+          strength: 0.25,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 193941),
+          strength: 0.3,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 195165),
+          strength: 0.35,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 198851),
+          AppTintPiece(
+            dark: Color(0xFF0A0F22),
+            light: Color(0xFFE9EEFF),
+            fade: Duration(seconds: 4),
+          ),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 198851), 0.4, group: 1),
+        EggMoment.ambient(
+          Duration(milliseconds: 203828),
+          0,
+          fade: Duration(seconds: 8),
+          group: 1,
+        ),
+      ]),
+      LyricStylePiece(
+        motion: LyricMotion.magnet,
+        lit: Color(0xFFF4F6FF),
+        dim: Color(0x66FFFFFF),
+        weight: FontWeight.w700,
+        neon: {'magnet', 'magnets'},
+        neonColor: Color(0xFFFF5A4A),
+        hot: {'die'},
+        hotColor: Color(0xFFFF5A4A),
+        spin: {'again'},
+        ghost: LyricGhost(marks: {'mirror'}, colors: [_magnetRed, _magnetBlue]),
+        sparks: LyricSparks(
+          shapes: [ParticleShape.sparkle],
+          colors: [_magnetRed, _magnetBlue, Color(0xFFF2F6FF)],
+          perWord: 0,
+          perKeyword: 7,
+          keywords: {'electric', 'buzzes', 'force', 'magnet', 'magnets'},
+          keywordShapes: {
+            'electric': ParticleShape.bolt,
+            'buzzes': ParticleShape.sparkle,
+            'force': ParticleShape.bolt,
+            'magnet': ParticleShape.magnet,
+            'magnets': ParticleShape.magnet,
+          },
+          shapeColors: {
+            ParticleShape.bolt: [Color(0xFFBFD4FF), Color(0xFFF2F6FF)],
+            ParticleShape.magnet: [_magnetRed, _magnetBlue],
+          },
+          edge: null,
+        ),
+        gapShape: ParticleShape.magnet,
+        gapColors: [_magnetRed, Color(0xFFF2F6FF), _magnetBlue],
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'Backburner',
+    artists: ['NIKI'],
+    durationsMs: [236539],
+    albums: ['Nicole'],
+    years: [2022],
+    tracks: [3],
+    pieces: [
+      _backburnerWarm,
+      CamcorderPiece(date: 'AUG 12 2022'),
+      GrainPiece(amount: 0.35, tint: Color(0xFFFFB466)),
+      LightPiece(
+        shape: LightShape.screen,
+        color: Color(0xFFFF8A3D),
+        darkness: 0.3,
+        sway: 0.2,
+        flicker: 0.5,
+        motes: 10,
+        moteColors: [_ember, _emberGlow],
+        moteShape: ParticleShape.dot,
+      ),
+      ParticlePiece(
+        ParticlePreset.bubbles,
+        shape: ParticleShape.dot,
+        count: 26,
+        size: 0.6,
+        speed: 1.2,
+        group: 1,
+        colors: [_ember, _emberGlow, Color(0xFFB3301B)],
+      ),
+      ParticlePiece(
+        ParticlePreset.bubbles,
+        shape: ParticleShape.flame,
+        count: 10,
+        size: 1.2,
+        speed: 0.8,
+        group: 2,
+        colors: [_ember, _emberGlow],
+      ),
+      StickerPiece(
+        ParticleShape.flame,
+        shapes: [ParticleShape.flame, ParticleShape.heart],
+        count: 3,
+        colors: [_ember, _emberGlow, Color(0xFFF1E9DD)],
+      ),
+      ThemePiece(
+        top: Color(0xFF5A2A14),
+        bottom: Color(0xFF0E0806),
+        accent: Color(0xFFFF8A3D),
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 1),
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 2),
+        EggMoment.flash(
+          Duration(milliseconds: 53728),
+          Color(0x66FFFFFF),
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.shake(Duration(milliseconds: 54261), strength: 0.6),
+        EggMoment.shake(
+          Duration(milliseconds: 68024),
+          strength: 0.3,
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 87799),
+          0.3,
+          fade: Duration(seconds: 1),
+          group: 1,
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 89948),
+          Color(0x26FF7A2E),
+          length: Duration(milliseconds: 700),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 89948),
+          0.45,
+          fade: Duration(milliseconds: 600),
+          group: 1,
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 92475),
+          Color(0x30FF7A2E),
+          length: Duration(milliseconds: 700),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 92475),
+          0.6,
+          fade: Duration(milliseconds: 600),
+          group: 1,
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 95321),
+          Color(0x3AFF7A2E),
+          length: Duration(milliseconds: 700),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 95321),
+          0.75,
+          fade: Duration(milliseconds: 600),
+          group: 1,
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 98148),
+          Color(0x44FF7A2E),
+          length: Duration(milliseconds: 700),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 98148),
+          0.9,
+          fade: Duration(milliseconds: 600),
+          group: 1,
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 100993),
+          Color(0x55FF7A2E),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.shake(Duration(milliseconds: 100993), strength: 0.3),
+        EggMoment.ambient(
+          Duration(milliseconds: 100993),
+          1,
+          fade: Duration(milliseconds: 600),
+          group: 1,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 106719),
+          0.5,
+          fade: Duration(seconds: 4),
+          group: 1,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 140332),
+          0.1,
+          fade: Duration(seconds: 3),
+          group: 1,
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 145461),
+          AppTintPiece(
+            dark: Color(0xFF0A0A0C),
+            light: Color(0xFFCFCFCF),
+            fade: Duration(milliseconds: 1200),
+          ),
+        ),
+        EggMoment.tint(Duration(milliseconds: 148175), _backburnerWarm),
+        EggMoment.flash(
+          Duration(milliseconds: 148175),
+          Color(0x44FF7A2E),
+          length: Duration(milliseconds: 800),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 148175), 0.6, group: 1),
+        EggMoment.ambient(
+          Duration(milliseconds: 189569),
+          1,
+          fade: Duration(seconds: 1),
+          group: 1,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 191332),
+          1,
+          fade: Duration(milliseconds: 400),
+          group: 2,
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 191332),
+          Color(0x66FF7A2E),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.shake(Duration(milliseconds: 191332), strength: 0.7),
+        EggMoment.shake(
+          Duration(milliseconds: 192780),
+          strength: 0.4,
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 199594), 0.5, group: 2),
+        EggMoment.flash(
+          Duration(milliseconds: 204178),
+          Color(0x33FF7A2E),
+          length: Duration(milliseconds: 700),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 213472),
+          0.8,
+          fade: Duration(seconds: 1),
+          group: 2,
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 215622),
+          Color(0x44FF7A2E),
+          length: Duration(milliseconds: 800),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 221553),
+          0,
+          fade: Duration(seconds: 6),
+          group: 2,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 221553),
+          0.25,
+          fade: Duration(seconds: 10),
+          group: 1,
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 228000),
+          AppTintPiece(
+            dark: Color(0xFF0A0706),
+            light: Color(0xFFB8A898),
+            fade: Duration(seconds: 6),
+          ),
+        ),
+      ]),
+      LyricStylePiece(
+        lit: Color(0xFFFFF3E6),
+        dim: Color(0x66FFFFFF),
+        weight: FontWeight.w700,
+        neon: {'backburner'},
+        neonColor: Color(0xFFFF8A3D),
+        hot: {'burning', 'crisping'},
+        hotColor: _ember,
+        fade: {'fade'},
+        tears: {'cry'},
+        tearColor: Color(0xFFF1E9DD),
+        sparks: LyricSparks(
+          shapes: [ParticleShape.flame],
+          colors: [_ember, _emberGlow],
+          perWord: 0,
+          perKeyword: 6,
+          keywords: {'backburner', 'burning', 'alive'},
+          edge: null,
+        ),
+        gapShape: ParticleShape.flame,
+        gapColors: [Color(0xFFB3301B), _ember, _emberGlow],
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'Before',
+    artists: ['NIKI'],
+    durationsMs: [234059],
+    albums: ['Nicole'],
+    years: [2022],
+    tracks: [1],
+    pieces: [
+      _beforeWarm,
+      GrainPiece(amount: 0.3, tint: Color(0xFFE8D4B8)),
+      LightPiece(
+        color: Color(0xFFFFE2B8),
+        darkness: 0.25,
+        sway: 0.4,
+        flicker: 0.1,
+      ),
+      ParticlePiece(
+        ParticlePreset.leaves,
+        count: 16,
+        speed: 0.8,
+        group: 1,
+        colors: [_autumn, Color(0xFFB8412C), Color(0xFF8A5A3B), _autumnGold],
+      ),
+      StickerPiece(
+        ParticleShape.plane,
+        shapes: [ParticleShape.plane, ParticleShape.leaf],
+        count: 3,
+        colors: [Color(0xFFEDE6DA), _autumn, Color(0xFFC9B8A3)],
+      ),
+      ThemePiece(
+        top: Color(0xFF5C4A3A),
+        bottom: Color(0xFF0F0C0A),
+        accent: Color(0xFFD9A066),
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 9050),
+          Color(0x22FFF6E8),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 29775), 1, group: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 29775),
+          Color(0x33D9772E),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.shake(Duration(milliseconds: 102233), strength: 0.5),
+        EggMoment.flash(
+          Duration(milliseconds: 106410),
+          Color(0x40EDE6DA),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 110005),
+          Color(0x28EDE6DA),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 113262),
+          Color(0x18EDE6DA),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 117560),
+          Color(0x10EDE6DA),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.tint(Duration(milliseconds: 133260), _beforeGray),
+        EggMoment.shake(Duration(milliseconds: 133260), strength: 0.6),
+        EggMoment.ambient(Duration(milliseconds: 133260), 0.2, group: 1),
+        EggMoment.tint(Duration(milliseconds: 158104), _beforeWarm),
+        EggMoment.ambient(Duration(milliseconds: 158104), 0.7, group: 1),
+        EggMoment.shake(Duration(milliseconds: 175979), strength: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 175979),
+          Color(0x55FFFFFF),
+          length: Duration(milliseconds: 600),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 176999), 0.5, group: 1),
+        EggMoment.shake(Duration(milliseconds: 206805), strength: 0.5),
+        EggMoment.flash(
+          Duration(milliseconds: 211268),
+          Color(0x40EDE6DA),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 214533),
+          Color(0x24EDE6DA),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 220855),
+          Color(0x14EDE6DA),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 224936),
+          AppTintPiece(
+            dark: Color(0xFF0E0E0E),
+            light: Color(0xFFA8A8A8),
+            fade: Duration(seconds: 6),
+          ),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 224936),
+          0,
+          fade: Duration(seconds: 6),
+          group: 1,
+        ),
+      ]),
+      LyricStylePiece(
+        motion: LyricMotion.float,
+        lit: Color(0xFFFFF8EE),
+        dim: Color(0x66FFFFFF),
+        weight: FontWeight.w700,
+        fade: {'before', 'anymore'},
+        hot: {'cruel'},
+        ghost: LyricGhost(
+          marks: {'Like they were before', 'how it was before'},
+          colors: [Color(0xFFEDE6DA), Color(0xFFC9B8A3)],
+        ),
+        sparks: LyricSparks(
+          shapes: [ParticleShape.leaf],
+          colors: [_autumn, _autumnGold, Color(0xFFB8412C)],
+          perWord: 0,
+          perKeyword: 6,
+          keywords: {'autumn', 'flew', 'fly', 'hours'},
+          keywordShapes: {
+            'autumn': ParticleShape.leaf,
+            'flew': ParticleShape.plane,
+            'fly': ParticleShape.plane,
+            'hours': ParticleShape.plane,
+          },
+          shapeColors: {
+            ParticleShape.plane: [Color(0xFFEDE6DA), Color(0xFFC9B8A3)],
+          },
+          edge: null,
+        ),
+        gapShape: ParticleShape.leaf,
+        gapColors: [Color(0xFFB8412C), _autumn, _autumnGold],
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'drop dead',
+    artists: ['Olivia Rodrigo'],
+    durationsMs: [225005],
+    albums: ['you seem pretty sad for a girl so in love'],
+    years: [2026],
+    tracks: [1],
+    pieces: [
+      _dropPalace,
+      FramePiece(
+        style: FrameStyle.gilded,
+        accent: _gold,
+        paper: Color(0xFFFFF6E3),
+        ink: Color(0xFF3A2A10),
+      ),
+      LightPiece(
+        color: Color(0xFFFFE9B8),
+        darkness: 0.35,
+        sway: 0.5,
+        flicker: 0.15,
+        motes: 14,
+        moteColors: [_gold, Color(0xFFFFF6E3)],
+        moteShape: ParticleShape.sparkle,
+      ),
+      ParticlePiece(
+        ParticlePreset.fireflies,
+        shape: ParticleShape.diamond,
+        count: 18,
+        size: 0.8,
+        group: 1,
+        colors: [Color(0xFFFFF6E3), _gold, _gown],
+      ),
+      ParticlePiece(
+        ParticlePreset.fireflies,
+        shape: ParticleShape.star,
+        count: 22,
+        size: 0.7,
+        group: 2,
+        colors: [Color(0xFFFFF6E3), _gown],
+      ),
+      ParticlePiece(
+        ParticlePreset.confetti,
+        count: 30,
+        group: 3,
+        colors: [_gold, Color(0xFFFFF6E3), _swingPink, _gown],
+      ),
+      StickerPiece(
+        ParticleShape.heart,
+        shapes: [ParticleShape.heart, ParticleShape.plane, ParticleShape.star],
+        count: 3,
+        colors: [_swingPink, _gold, _gown],
+      ),
+      ThemePiece(
+        top: Color(0xFF3A3F66),
+        bottom: Color(0xFF0A0E1C),
+        accent: Color(0xFFE7C778),
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 1),
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 2),
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 3),
+        EggMoment.flash(
+          Duration(milliseconds: 63966),
+          Color(0x33FFE9B8),
+          length: Duration(milliseconds: 800),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 65400), 0.6, group: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 72710),
+          Color(0xE6000000),
+          length: Duration(milliseconds: 1400),
+        ),
+        EggMoment.shake(Duration(milliseconds: 72710), strength: 1),
+        EggMoment.ambient(
+          Duration(milliseconds: 81672),
+          1,
+          fade: Duration(seconds: 1),
+          group: 1,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 81672),
+          1,
+          fade: Duration(milliseconds: 200),
+          group: 3,
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 83802),
+          strength: 0.8,
+          length: Duration(milliseconds: 250),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 84218),
+          strength: 0.9,
+          length: Duration(milliseconds: 250),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 97332),
+          Color(0x22F2A7B8),
+          length: Duration(milliseconds: 600),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 99252),
+          Color(0x22AFC8E8),
+          length: Duration(milliseconds: 600),
+        ),
+        EggMoment.shake(Duration(milliseconds: 102855), strength: 0.4),
+        EggMoment.ambient(Duration(milliseconds: 110779), 0.5, group: 1),
+        EggMoment.ambient(Duration(milliseconds: 110779), 0, group: 3),
+        EggMoment.flash(
+          Duration(milliseconds: 130175),
+          Color(0x33FFE9B8),
+          length: Duration(milliseconds: 800),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 131575), 0.8, group: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 139500),
+          Color(0xFF000000),
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.tint(Duration(milliseconds: 140317), _dropNight),
+        EggMoment.ambient(
+          Duration(milliseconds: 140317),
+          1,
+          fade: Duration(milliseconds: 1500),
+          group: 2,
+        ),
+        EggMoment.ambient(Duration(milliseconds: 140317), 0.3, group: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 155052),
+          Color(0x22FFFFFF),
+          length: Duration(milliseconds: 700),
+        ),
+        EggMoment.ambient(Duration(milliseconds: 170000), 0.6, group: 2),
+        EggMoment.tint(Duration(milliseconds: 183723), _dropPalace),
+        EggMoment.ambient(Duration(milliseconds: 183723), 0, group: 2),
+        EggMoment.ambient(Duration(milliseconds: 183723), 0.8, group: 1),
+        EggMoment.flash(
+          Duration(milliseconds: 204043),
+          Color(0x33FFE9B8),
+          length: Duration(milliseconds: 800),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 213600),
+          Color(0xFF000000),
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 217300),
+          Color(0xFF000000),
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 220161),
+          Color(0xFF000000),
+          length: Duration(milliseconds: 2600),
+        ),
+        EggMoment.shake(Duration(milliseconds: 220161), strength: 1),
+        EggMoment.tint(
+          Duration(milliseconds: 220676),
+          AppTintPiece(
+            dark: Color(0xFF000000),
+            light: Color(0xFF6E6E78),
+            fade: Duration(seconds: 3),
+          ),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 220676),
+          0,
+          fade: Duration(seconds: 3),
+          group: 1,
+        ),
+      ]),
+      LyricStylePiece(
+        motion: LyricMotion.bounce,
+        lit: Color(0xFFFFF6E3),
+        dim: Color(0x66FFFFFF),
+        weight: FontWeight.w800,
+        neon: {'versailles'},
+        neonColor: Color(0xFFE7C778),
+        spin: {'japan', 'france'},
+        hot: {'dead'},
+        hype: {'drop dead', 'goddamn', 'make-makeout'},
+        sparks: LyricSparks(
+          shapes: [ParticleShape.heart, ParticleShape.sparkle],
+          colors: [_gold, Color(0xFFFFF6E3), _swingPink],
+          perWord: 0,
+          perHype: 3,
+          perKeyword: 7,
+          keywords: {'angel', 'kiss', 'versailles', 'pretty'},
+          keywordShapes: {
+            'angel': ParticleShape.star,
+            'kiss': ParticleShape.heart,
+            'versailles': ParticleShape.diamond,
+            'pretty': ParticleShape.heart,
+          },
+          shapeColors: {
+            ParticleShape.heart: [_swingPink, Color(0xFFFFF6E3)],
+            ParticleShape.diamond: [_gold, Color(0xFFFFF6E3)],
+          },
+          edge: null,
+        ),
+        gapShape: ParticleShape.diamond,
+        gapColors: [_gold, Color(0xFFFFF6E3), _gold],
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'honeybee',
+    artists: ['Olivia Rodrigo'],
+    durationsMs: [223019],
+    albums: ['you seem pretty sad for a girl so in love'],
+    years: [2026],
+    tracks: [3],
+    pieces: [
+      _honeyNight,
+      NightSkyPiece(
+        stars: 30,
+        tint: Color(0xFF120E1A),
+        colors: [Color(0xFFFFFFFF), Color(0xFFFFF1D6), Color(0xFFFFE2A8)],
+      ),
+      ParticlePiece(
+        ParticlePreset.fireflies,
+        count: 20,
+        group: 1,
+        colors: [_honey, Color(0xFFFFF1D6), Color(0xFFC77A12)],
+      ),
+      ParticlePiece(
+        ParticlePreset.fireflies,
+        shape: ParticleShape.bee,
+        count: 8,
+        size: 1.4,
+        speed: 0.8,
+        group: 2,
+        colors: [_honey, Color(0xFFC77A12)],
+      ),
+      StickerPiece(
+        ParticleShape.bee,
+        shapes: [ParticleShape.bee, ParticleShape.hexagon],
+        count: 3,
+        size: 1.2,
+        colors: [_honey, Color(0xFFC77A12), Color(0xFFFFF1D6)],
+      ),
+      ThumbPiece(
+        shape: ParticleShape.hexagon,
+        color: _honey,
+        outline: Color(0xFFFFF1D6),
+        size: 11,
+      ),
+      ThemePiece(
+        top: Color(0xFF5A3A0E),
+        bottom: Color(0xFF0E0A12),
+        accent: _honey,
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 1),
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 2),
+        EggMoment.flash(
+          Duration(milliseconds: 30841),
+          Color(0x55F2B33D),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 30841),
+          1,
+          fade: Duration(milliseconds: 1500),
+          group: 1,
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 33082),
+          Color(0x22FFF1D6),
+          length: Duration(milliseconds: 700),
+        ),
+        EggMoment.tint(Duration(milliseconds: 79675), _honeyTangerine),
+        EggMoment.flash(
+          Duration(milliseconds: 79675),
+          Color(0x44FF9A3C),
+          length: Duration(milliseconds: 900),
+        ),
+        EggMoment.tint(Duration(milliseconds: 85034), _honeyNight),
+        EggMoment.flash(
+          Duration(milliseconds: 92130),
+          Color(0x44FFFFFF),
+          length: Duration(milliseconds: 500),
+        ),
+        EggMoment.tint(Duration(milliseconds: 130000), _honeyGlow),
+        EggMoment.ambient(Duration(milliseconds: 130000), 1, group: 2),
+        EggMoment.ambient(
+          Duration(milliseconds: 158000),
+          0.3,
+          fade: Duration(seconds: 3),
+          group: 2,
+        ),
+        EggMoment.tint(Duration(milliseconds: 162142), _honeyNight),
+        EggMoment.ambient(
+          Duration(milliseconds: 211952),
+          0.3,
+          fade: Duration(seconds: 8),
+          group: 1,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 211952),
+          0,
+          fade: Duration(seconds: 6),
+          group: 2,
+        ),
+      ]),
+      LyricStylePiece(
+        motion: LyricMotion.float,
+        lit: Color(0xFFFFF7E6),
+        dim: Color(0x66FFFFFF),
+        weight: FontWeight.w700,
+        neon: {'honeybee'},
+        neonColor: _honey,
+        sparks: LyricSparks(
+          shapes: [ParticleShape.heart],
+          colors: [_honey, Color(0xFFC77A12), Color(0xFFFFF1D6)],
+          perWord: 0,
+          perKeyword: 7,
+          keywords: {'honeybee', 'tangerine', 'stars', 'love'},
+          keywordShapes: {
+            'honeybee': ParticleShape.bee,
+            'tangerine': ParticleShape.dot,
+            'stars': ParticleShape.star,
+            'love': ParticleShape.heart,
+          },
+          shapeColors: {
+            ParticleShape.dot: [Color(0xFFFF9A3C), Color(0xFFFFC27A)],
+            ParticleShape.star: [Color(0xFFFFFFFF), Color(0xFFFFF1D6)],
+          },
+          edge: null,
+        ),
+        gapShape: ParticleShape.bee,
+        gapColors: [Color(0xFFC77A12), _honey, Color(0xFFC77A12)],
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'cigarette smoke',
+    artists: ['Olivia Rodrigo'],
+    durationsMs: [340949],
+    albums: ['you seem pretty sad for a girl so in love'],
+    years: [2026],
+    tracks: [13],
+    pieces: [
+      _smokeGray,
+      SmokePiece(
+        color: Color(0xFFD9D9DB),
+        count: 10,
+        opacity: 0.28,
+        height: 0.65,
+        speed: 0.8,
+        group: 1,
+      ),
+      SmokePiece(
+        color: Color(0xFFBDBDC2),
+        count: 14,
+        opacity: 0.32,
+        height: 1,
+        speed: 0.6,
+        size: 1.6,
+        group: 3,
+      ),
+      GrainPiece(amount: 0.45, tint: null),
+      ParticlePiece(
+        ParticlePreset.snow,
+        count: 16,
+        size: 0.5,
+        speed: 0.5,
+        group: 2,
+        colors: [Color(0xFF8E8E92), Color(0xFFB8B8BC)],
+      ),
+      ThemePiece(
+        top: Color(0xFF3A3A3E),
+        bottom: Color(0xFF070707),
+        accent: Color(0xFFBDBDC2),
+      ),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 1),
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 2),
+        EggMoment.ambient(Duration.zero, 0, fade: Duration.zero, group: 3),
+        EggMoment.ambient(
+          Duration(milliseconds: 500),
+          0.9,
+          fade: Duration(seconds: 6),
+          group: 1,
+        ),
+        EggMoment.ambient(Duration(milliseconds: 33669), 1, group: 1),
+        EggMoment.shake(
+          Duration(milliseconds: 77083),
+          strength: 0.3,
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 88496),
+          strength: 0.3,
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 153360),
+          0.15,
+          fade: Duration(seconds: 2),
+          group: 1,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 159125),
+          0.8,
+          fade: Duration(seconds: 4),
+          group: 1,
+        ),
+        EggMoment.flash(
+          Duration(milliseconds: 163048),
+          Color(0x66F2B33D),
+          length: Duration(milliseconds: 1600),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 163048),
+          AppTintPiece(
+            dark: Color(0xFF1E1606),
+            light: Color(0xFFFFEFD0),
+            fade: Duration(milliseconds: 400),
+          ),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 165600),
+          AppTintPiece(
+            dark: Color(0xFF0D0D0E),
+            light: Color(0xFFD2D2D4),
+            fade: Duration(milliseconds: 3500),
+          ),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 165600),
+          0.6,
+          fade: Duration(seconds: 1),
+          group: 2,
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 172000),
+          0,
+          fade: Duration(seconds: 4),
+          group: 2,
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 168545),
+          strength: 0.3,
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 179938),
+          strength: 0.3,
+          length: Duration(milliseconds: 350),
+        ),
+        EggMoment.shake(Duration(milliseconds: 237744), strength: 0.5),
+        EggMoment.ambient(Duration(milliseconds: 237744), 0.8, group: 2),
+        EggMoment.shake(Duration(milliseconds: 260634), strength: 0.5),
+        EggMoment.ambient(Duration(milliseconds: 272114), 0.4, group: 2),
+        EggMoment.ambient(
+          Duration(milliseconds: 295605),
+          0.5,
+          fade: Duration(seconds: 6),
+          group: 3,
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 303501),
+          AppTintPiece(
+            dark: Color(0xFF0B0B0C),
+            light: Color(0xFFB0B0B2),
+            fade: Duration(seconds: 2),
+          ),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 309194),
+          AppTintPiece(
+            dark: Color(0xFF09090A),
+            light: Color(0xFF8E8E90),
+            fade: Duration(seconds: 2),
+          ),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 314925),
+          AppTintPiece(
+            dark: Color(0xFF070708),
+            light: Color(0xFF6E6E70),
+            fade: Duration(seconds: 2),
+          ),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 314925),
+          1,
+          fade: Duration(seconds: 8),
+          group: 3,
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 320649),
+          AppTintPiece(
+            dark: Color(0xFF050505),
+            light: Color(0xFF505052),
+            fade: Duration(seconds: 2),
+          ),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 329922),
+          AppTintPiece(
+            dark: Color(0xFF030303),
+            light: Color(0xFF343436),
+            fade: Duration(seconds: 2),
+          ),
+        ),
+        EggMoment.tint(
+          Duration(milliseconds: 335577),
+          AppTintPiece(
+            dark: Color(0xFF000000),
+            light: Color(0xFF1C1C1D),
+            fade: Duration(seconds: 3),
+          ),
+        ),
+      ]),
+      LyricStylePiece(
+        motion: LyricMotion.still,
+        lit: Color(0xFFEDEDEF),
+        dim: Color(0x59FFFFFF),
+        weight: FontWeight.w600,
+        hot: {'regret', 'resent'},
+        neon: {'honeybee'},
+        neonColor: Color(0xFFF2B33D),
+        fade: {'dark', 'smoke'},
+        tears: {'lonely'},
+        tearColor: Color(0xFFD9D9DB),
+        ghost: LyricGhost(
+          marks: {'the memories go dark', 'go dark'},
+          colors: [Color(0xFF8E8E92), Color(0xFF3A3A3E)],
+        ),
+        gapShape: ParticleShape.dot,
+        gapColors: [Color(0xFF8E8E92), Color(0xFFBDBDC2), Color(0xFF8E8E92)],
+      ),
+    ],
+  ),
 ];
 
 const _hericaneStorm = Color(0xFF0B1118);
@@ -2621,3 +4390,130 @@ const _lauvColors = [
   Color(0xFFF5922E),
   Color(0xFF43B06A),
 ];
+
+const _looseStorm = Color(0xFF12161C);
+
+const _looseSky = AppTintPiece(
+  dark: Color(0xFF0F2A44),
+  light: Color(0xFFE8F4FF),
+  fade: Duration(seconds: 3),
+);
+
+const _alwaysInk = Color(0xFF2A2AE0);
+
+const _alwaysBlue = AppTintPiece(
+  dark: Color(0xFF060A30),
+  light: Color(0xFFD6DAFF),
+  fade: Duration(seconds: 2),
+);
+
+const _foil = [
+  Color(0xFFE4E7EB),
+  Color(0xFFBFC5CD),
+  Color(0xFFF7F8F9),
+  Color(0xFFA7AEB8),
+];
+
+const _happyPool = AppTintPiece(
+  dark: Color(0xFF041A18),
+  light: Color(0xFFCDEBE4),
+  fade: Duration(seconds: 2),
+);
+
+const _happyFaded = AppTintPiece(
+  dark: Color(0xFF0C1414),
+  light: Color(0xFFB7C4C1),
+  fade: Duration(seconds: 2),
+);
+
+const _magnetRed = Color(0xFFC2362B);
+
+const _magnetBlue = Color(0xFF2F63D6);
+
+const _magnetsBlue = AppTintPiece(
+  dark: Color(0xFF0A0F22),
+  light: Color(0xFFE9EEFF),
+  fade: Duration(milliseconds: 1500),
+);
+
+const _magnetsRedTint = AppTintPiece(
+  dark: Color(0xFF240A0C),
+  light: Color(0xFFFFE6E2),
+  fade: Duration(milliseconds: 1500),
+);
+
+const _magnetsViolet = AppTintPiece(
+  dark: Color(0xFF180C24),
+  light: Color(0xFFF0E6FF),
+  fade: Duration(seconds: 2),
+);
+
+const _ember = Color(0xFFFF7A2E);
+
+const _emberGlow = Color(0xFFFFB066);
+
+const _backburnerWarm = AppTintPiece(
+  dark: Color(0xFF140D09),
+  light: Color(0xFFF3E9DC),
+  fade: Duration(milliseconds: 1500),
+);
+
+const _autumn = Color(0xFFD9772E);
+
+const _autumnGold = Color(0xFFE3A64A);
+
+const _beforeWarm = AppTintPiece(
+  dark: Color(0xFF15110D),
+  light: Color(0xFFF1E9DD),
+  fade: Duration(seconds: 3),
+);
+
+const _beforeGray = AppTintPiece(
+  dark: Color(0xFF101010),
+  light: Color(0xFFC8C8C8),
+  fade: Duration(milliseconds: 1500),
+);
+
+const _gold = Color(0xFFD8B25A);
+
+const _gown = Color(0xFFAFC8E8);
+
+const _swingPink = Color(0xFFF2A7B8);
+
+const _dropPalace = AppTintPiece(
+  dark: Color(0xFF0E1628),
+  light: Color(0xFFFFF6E3),
+  fade: Duration(seconds: 2),
+);
+
+const _dropNight = AppTintPiece(
+  dark: Color(0xFF070B1C),
+  light: Color(0xFFE6ECFF),
+  fade: Duration(milliseconds: 1500),
+);
+
+const _honey = Color(0xFFF2B33D);
+
+const _honeyNight = AppTintPiece(
+  dark: Color(0xFF140F1C),
+  light: Color(0xFFFFF1D6),
+  fade: Duration(seconds: 2),
+);
+
+const _honeyTangerine = AppTintPiece(
+  dark: Color(0xFF2A1406),
+  light: Color(0xFFFFE2C4),
+  fade: Duration(milliseconds: 1500),
+);
+
+const _honeyGlow = AppTintPiece(
+  dark: Color(0xFF241806),
+  light: Color(0xFFFFF1D6),
+  fade: Duration(seconds: 3),
+);
+
+const _smokeGray = AppTintPiece(
+  dark: Color(0xFF0D0D0E),
+  light: Color(0xFFD2D2D4),
+  fade: Duration(seconds: 2),
+);

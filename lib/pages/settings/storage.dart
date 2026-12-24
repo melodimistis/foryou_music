@@ -3,44 +3,18 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../app/format.dart';
-import '../../app/theme.dart';
 import '../../models/music_source.dart';
 import '../../providers/library_controller.dart';
 import '../../providers/notice_controller.dart';
 import '../../providers/settings_controller.dart';
 import '../../widgets/add_folder_flow.dart';
 import '../../services/covers/cover_store.dart';
+import '../../widgets/glass_popup.dart';
 import '../../widgets/settings_scaffold.dart';
 import '../../app/motion.dart';
 import 'help.dart';
 import '../../widgets/rounded_ink.dart';
-
-Future<bool> confirmAction(
-  BuildContext context, {
-  required String title,
-  required String body,
-  required String action,
-}) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: AppColors.surface,
-      title: Text(title),
-      content: Text(body),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(action),
-        ),
-      ],
-    ),
-  );
-  return ok == true;
-}
+import '../../l10n/l10n.dart';
 
 class StoragePage extends StatelessWidget {
   const StoragePage({super.key});
@@ -50,13 +24,14 @@ class StoragePage extends StatelessWidget {
     final lib = context.watch<LibraryController>();
     final sources = lib.sources;
     final last = lib.lastResult;
+    final l = context.l;
 
     return SettingsScaffold(
-      title: 'Storage',
+      title: l.settingsStorage,
       children: [
-        const Text(
-          'Music folders',
-          style: TextStyle(
+        Text(
+          l.musicFolders,
+          style: const TextStyle(
             color: Colors.white,
             fontFamily: 'Inter',
             fontSize: 18,
@@ -64,17 +39,20 @@ class StoragePage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        const Text(
-          'ForYou Music only reads these folders. Your files are never changed or deleted.',
-          style: TextStyle(color: Colors.white54, fontFamily: 'Inter'),
+        Text(
+          l.musicFoldersBody,
+          style: const TextStyle(color: Colors.white54, fontFamily: 'Inter'),
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: lib.isScanning ? null : () => addMusicFolder(context),
           icon: const Icon(Icons.create_new_folder_outlined),
-          label: const Text(
-            'Add music folder',
-            style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w700),
+          label: Text(
+            l.addMusicFolder,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         if (lib.isScanning) ...[
@@ -88,18 +66,21 @@ class StoragePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Scanning your music...',
-            style: TextStyle(color: Colors.white54, fontFamily: 'Inter'),
+          Text(
+            l.scanningMusic,
+            style: const TextStyle(color: Colors.white54, fontFamily: 'Inter'),
           ),
         ],
         const SizedBox(height: 16),
         if (sources.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(
-              'No folder yet. Add the folder where your music lives.',
-              style: TextStyle(color: Colors.white38, fontFamily: 'Inter'),
+              l.noFolderYet,
+              style: const TextStyle(
+                color: Colors.white38,
+                fontFamily: 'Inter',
+              ),
             ),
           ),
         for (final source in sources)
@@ -113,6 +94,7 @@ class StoragePage extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             _summary(
+              l,
               last.added,
               last.updated,
               last.relinked,
@@ -130,9 +112,9 @@ class StoragePage extends StatelessWidget {
         const SizedBox(height: 28),
         _HideSection(hidden: lib.hiddenCount, busy: lib.isScanning),
         const SizedBox(height: 28),
-        const Text(
-          'Space & history',
-          style: TextStyle(
+        Text(
+          l.spaceAndHistory,
+          style: const TextStyle(
             color: Colors.white,
             fontFamily: 'Inter',
             fontSize: 18,
@@ -146,14 +128,22 @@ class StoragePage extends StatelessWidget {
     );
   }
 
-  static String _summary(int added, int updated, int relinked, int removed) {
+  static String _summary(
+    AppLocalizations l,
+    int added,
+    int updated,
+    int relinked,
+    int removed,
+  ) {
     final parts = [
-      if (added > 0) '$added new',
-      if (updated > 0) '$updated updated',
-      if (relinked > 0) '$relinked moved',
-      if (removed > 0) '$removed gone',
+      if (added > 0) l.scanAdded('$added'),
+      if (updated > 0) l.scanUpdated('$updated'),
+      if (relinked > 0) l.scanMoved('$relinked'),
+      if (removed > 0) l.scanGone('$removed'),
     ];
-    return 'Last scan: ${parts.isEmpty ? 'nothing changed' : parts.join(', ')}';
+    return parts.isEmpty
+        ? l.lastScanNothing
+        : l.lastScan(parts.join(l.listComma));
   }
 }
 
@@ -180,18 +170,17 @@ class _SourceCard extends StatelessWidget {
   Future<void> _remove(BuildContext context) async {
     final lib = context.read<LibraryController>();
     final notices = context.read<NoticeController>();
+    final l = context.l;
     final ok = await confirmAction(
       context,
-      title: 'Remove "${source.label}"?',
-      body:
-          'Its songs disappear from ForYou Music, together with their play '
-          'history. The files on your device stay untouched.',
-      action: 'Remove',
+      title: l.removeFolderTitle(source.label),
+      body: l.removeFolderBody,
+      action: l.remove,
     );
     if (!ok) return;
     await lib.removeSource(source.id);
     notices.show(
-      'Removed "${source.label}" from your library',
+      l.removedFolder(source.label),
       icon: Icons.folder_off_outlined,
     );
   }
@@ -241,8 +230,8 @@ class _SourceCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   reachable
-                      ? '$songs ${songs == 1 ? 'song' : 'songs'}'
-                      : 'Unavailable · $songs songs kept',
+                      ? context.l.songCount(songs)
+                      : context.l.folderUnavailable('$songs'),
                   style: const TextStyle(
                     color: Colors.white70,
                     fontFamily: 'Inter',
@@ -253,7 +242,7 @@ class _SourceCard extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Rescan',
+            tooltip: context.l.rescan,
             color: Colors.white,
             onPressed: busy
                 ? null
@@ -261,7 +250,7 @@ class _SourceCard extends StatelessWidget {
             icon: const Icon(Icons.refresh_rounded),
           ),
           IconButton(
-            tooltip: 'Remove',
+            tooltip: context.l.remove,
             color: Colors.white,
             onPressed: busy ? null : () => _remove(context),
             icon: const Icon(Icons.delete_outline_rounded),
@@ -282,21 +271,19 @@ const _tileSubtitle = TextStyle(
 class _CloudHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    return RoomyInk(
       onTap: () =>
           pushMotion(context, ScreenMotion.settings, (_) => const HelpPage()),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Icon(Icons.cloud_outlined, color: Colors.white38, size: 18),
-            SizedBox(width: 10),
+            const Icon(Icons.cloud_outlined, color: Colors.white38, size: 18),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Music on Google Drive? Sync it to a folder on this device '
-                'first. Learn more in Help.',
-                style: TextStyle(
+                context.l.cloudHint,
+                style: const TextStyle(
                   color: Colors.white38,
                   fontFamily: 'Inter',
                   fontSize: 12,
@@ -331,14 +318,12 @@ class _CoverCacheTileState extends State<_CoverCacheTile> {
   Future<void> _clear() async {
     final lib = context.read<LibraryController>();
     final notices = context.read<NoticeController>();
+    final l = context.l;
     final ok = await confirmAction(
       context,
-      title: 'Clear cover cache?',
-      body:
-          'Saved covers are deleted, then rebuilt from your music files with '
-          'a rescan. Covers of unavailable folders come back when the folder '
-          'does.',
-      action: 'Clear',
+      title: l.clearCoverCacheTitle,
+      body: l.clearCoverCacheBody,
+      action: l.clear,
     );
     if (!ok || !mounted) return;
     setState(() => _size = Future.value(0));
@@ -347,7 +332,7 @@ class _CoverCacheTileState extends State<_CoverCacheTile> {
     if (!mounted) return;
     setState(() => _size = CoverStore.size());
     notices.show(
-      done ? 'Covers rebuilt from your files' : 'Wait for the scan to finish',
+      done ? l.coversRebuilt : l.waitForScan,
       icon: Icons.image_outlined,
     );
   }
@@ -358,17 +343,19 @@ class _CoverCacheTileState extends State<_CoverCacheTile> {
       child: ListTile(
         contentPadding: TileBleed.padding,
         leading: const Icon(Icons.image_outlined, color: Colors.white70),
-        title: const Text('Cover cache', style: _tileTitle),
+        title: Text(context.l.coverCache, style: _tileTitle),
         subtitle: FutureBuilder<int>(
           future: _size,
           builder: (context, snap) => Text(
-            snap.hasData ? '${formatBytes(snap.data!)} used' : 'Measuring...',
+            snap.hasData
+                ? context.l.bytesUsed(formatBytes(snap.data!))
+                : context.l.measuring,
             style: _tileSubtitle,
           ),
         ),
         trailing: TextButton(
           onPressed: widget.busy ? null : _clear,
-          child: const Text('Clear'),
+          child: Text(context.l.clear),
         ),
       ),
     );
@@ -383,18 +370,16 @@ class _ResetHistoryTile extends StatelessWidget {
   Future<void> _reset(BuildContext context) async {
     final lib = context.read<LibraryController>();
     final notices = context.read<NoticeController>();
+    final l = context.l;
     final ok = await confirmAction(
       context,
-      title: 'Reset play history?',
-      body:
-          'Play counts, last played times, listening hours and skips are '
-          'cleared, so Home starts fresh. Favourites, playlists and notes '
-          'stay.',
-      action: 'Reset',
+      title: l.resetHistoryTitle,
+      body: l.resetHistoryBody,
+      action: l.reset,
     );
     if (!ok) return;
     await lib.resetPlayHistory();
-    notices.show('Play history cleared', icon: Icons.history_rounded);
+    notices.show(l.historyCleared, icon: Icons.history_rounded);
   }
 
   @override
@@ -403,14 +388,11 @@ class _ResetHistoryTile extends StatelessWidget {
       child: ListTile(
         contentPadding: TileBleed.padding,
         leading: const Icon(Icons.history_rounded, color: Colors.white70),
-        title: const Text('Play history', style: _tileTitle),
-        subtitle: const Text(
-          'Play counts, listening hours and skips that shape Home.',
-          style: _tileSubtitle,
-        ),
+        title: Text(context.l.playHistory, style: _tileTitle),
+        subtitle: Text(context.l.playHistoryBody, style: _tileSubtitle),
         trailing: TextButton(
           onPressed: busy ? null : () => _reset(context),
-          child: const Text('Reset'),
+          child: Text(context.l.reset),
         ),
       ),
     );
@@ -423,36 +405,20 @@ class _HideSection extends StatelessWidget {
   final int hidden;
   final bool busy;
 
-  static String _shortLabel(int seconds) =>
-      seconds == 0 ? 'Off' : 'Under $seconds seconds';
+  static String _shortLabel(AppLocalizations l, int seconds) =>
+      seconds == 0 ? l.off : l.underSeconds('$seconds');
 
   Future<void> _pickShort(BuildContext context) async {
     final settings = context.read<SettingsController>();
-    final chosen = await showDialog<int>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Hide short audio'),
-        children: [
-          for (final s in SettingsController.hideShortChoices)
-            DialogChoice(
-              onPressed: () => Navigator.of(context).pop(s),
-              child: Row(
-                children: [
-                  Icon(
-                    s == settings.hideShortSeconds
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_off_rounded,
-                    color: Colors.white70,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(_shortLabel(s), style: _tileTitle),
-                ],
-              ),
-            ),
-        ],
-      ),
+    final l = context.l;
+    final chosen = await askChoice<int>(
+      context,
+      title: l.hideShortAudio,
+      current: settings.hideShortSeconds,
+      choices: [
+        for (final s in SettingsController.hideShortChoices)
+          (value: s, label: _shortLabel(l, s), detail: null),
+      ],
     );
     if (chosen != null) await settings.setHideShortSeconds(chosen);
   }
@@ -461,12 +427,13 @@ class _HideSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
     final excluded = settings.excludedFolders;
+    final l = context.l;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Hide from library',
-          style: TextStyle(
+        Text(
+          l.hideFromLibrary,
+          style: const TextStyle(
             color: Colors.white,
             fontFamily: 'Inter',
             fontSize: 18,
@@ -475,22 +442,18 @@ class _HideSection extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          hidden == 0
-              ? 'Keep voice notes, ringtones and recordings out of your music.'
-              : '$hidden ${hidden == 1 ? 'file is' : 'files are'} hidden. '
-                    'They stay on your device.',
+          hidden == 0 ? l.hideFromLibraryBody : l.filesHidden(hidden),
           style: const TextStyle(color: Colors.white54, fontFamily: 'Inter'),
         ),
         const SizedBox(height: 8),
         TileBleed(
           child: ListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Short audio', style: _tileTitle),
+            title: Text(l.shortAudio, style: _tileTitle),
             subtitle: Text(
               settings.hideShortSeconds == 0
-                  ? 'Off'
-                  : '${_shortLabel(settings.hideShortSeconds)}, '
-                        'unless it belongs to an album',
+                  ? l.off
+                  : l.unlessAlbum(_shortLabel(l, settings.hideShortSeconds)),
               style: _tileSubtitle,
             ),
             trailing: const Icon(
@@ -503,11 +466,8 @@ class _HideSection extends StatelessWidget {
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Voice notes and recordings', style: _tileTitle),
-            subtitle: const Text(
-              'Folders like WhatsApp Voice Notes, Recordings and Ringtones',
-              style: _tileSubtitle,
-            ),
+            title: Text(l.voiceNotesTitle, style: _tileTitle),
+            subtitle: Text(l.voiceNotesBody, style: _tileSubtitle),
             value: settings.hideSystemFolders,
             onChanged: settings.setHideSystemFolders,
           ),
@@ -533,7 +493,7 @@ class _HideSection extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               trailing: IconButton(
-                tooltip: 'Show again',
+                tooltip: l.showAgain,
                 color: Colors.white,
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => settings.includeFolder(folder),
@@ -542,18 +502,20 @@ class _HideSection extends StatelessWidget {
           ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              alignment: Alignment.centerLeft,
-            ),
-            onPressed: busy ? null : () => hideMusicFolder(context),
-            icon: const Icon(Icons.create_new_folder_outlined),
-            label: const Text(
-              'Hide a folder',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w700,
+          child: TileBleed(
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                padding: TileBleed.padding,
+                alignment: Alignment.centerLeft,
+              ),
+              onPressed: busy ? null : () => hideMusicFolder(context),
+              icon: const Icon(Icons.create_new_folder_outlined),
+              label: Text(
+                l.hideAFolder,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

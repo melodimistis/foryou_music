@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foryou_music/models/lyrics.dart';
 import 'package:foryou_music/models/song.dart';
 import 'package:foryou_music/services/lyrics/lrc_parser.dart';
 import 'package:foryou_music/services/lyrics/lyrics_service.dart';
@@ -127,6 +128,40 @@ void main() {
       expect(l.lines[2].extra, ['saranghae']);
     });
 
+    test('a file of paired lines reads the second as a translation', () {
+      final l = parseLyrics('''
+[00:01.00]paper lanterns drift
+[00:01.00]lentera kertas melayang
+[00:03.00]over the quiet bay
+[00:03.00]di atas teluk yang sunyi
+[00:05.00]
+[00:07.00]hold the light for me
+[00:07.00]jaga cahayanya untukku
+[00:09.00]la la la
+''');
+      expect(l.lines.where((x) => !x.isGap).map((x) => x.translation), [
+        'lentera kertas melayang',
+        'di atas teluk yang sunyi',
+        'jaga cahayanya untukku',
+        null,
+      ]);
+      expect(l.lines.every((x) => x.extra.isEmpty), isTrue);
+      expect(l.translationKeys, [Lyrics.fileTranslation]);
+    });
+
+    test('a duet singing together is not mistaken for a translation', () {
+      final l = parseLyrics('''
+[00:01.00]v1:here we go
+[00:01.00]v2:there you are
+[00:03.00]v1:again tonight
+[00:03.00]v2:again tonight too
+[00:05.00]v1:under the sky
+[00:05.00]v2:above the sea
+''');
+      expect(l.lines.every((x) => x.translation == null), isTrue);
+      expect(l.lines.first.extra, ['there you are']);
+    });
+
     test('plain lyrics without stamps stay unsynced', () {
       final l = parseLyrics('[ar:X]\nfirst line\nsecond line\n');
       expect(l.synced, isFalse);
@@ -198,5 +233,41 @@ void main() {
       final l = await LyricsService(embedded: (_) async => null).load(song);
       expect(l!.lines.single.text, startsWith('caf'));
     });
+
+    test('a .<language>.lrc next to the song adds that translation', () async {
+      final song = songAt('Night Song.flac');
+      File('${dir.path}/Night Song.lrc').writeAsStringSync(
+        '[00:01.00]stars above\n[00:04.00]stay a while\n[00:08.00]goodnight',
+      );
+      File('${dir.path}/Night Song.id.lrc').writeAsStringSync(
+        '[00:01.10]bintang di atas\n[00:04.00]tinggal sebentar\n[00:20.00]nyasar',
+      );
+      File(
+        '${dir.path}/night song.ja.LRC',
+      ).writeAsStringSync('[00:01.00]星空\n[00:08.00]おやすみ');
+      File('${dir.path}/Night Song.notes.txt').writeAsStringSync('x');
+      final l = (await LyricsService(embedded: (_) async => null).load(song))!;
+      expect(l.translationKeys, ['id', 'ja']);
+      expect(l.lines.map((x) => x.translationIn('id')), [
+        'bintang di atas',
+        'tinggal sebentar',
+        null,
+      ]);
+      expect(l.lines.last.translationIn('ja'), 'おやすみ');
+      expect(l.pickTranslation(null, 'ja'), 'ja');
+      expect(l.pickTranslation(null, 'ko'), 'id');
+      expect(l.pickTranslation('ja', 'id'), 'ja');
+      expect(l.pickTranslation('ru', 'id'), 'id');
+    });
+  });
+
+  test('language tags from file names and app languages', () {
+    expect(LyricsService.languageOf('Song.ID.lrc', 'Song'), 'id');
+    expect(LyricsService.languageOf('Song.zh_Hant.lrc', 'Song'), 'zh-hant');
+    expect(LyricsService.languageOf('Song.lrc', 'Song'), isNull);
+    expect(LyricsService.languageOf('Song.live version.lrc', 'Song'), isNull);
+    expect(LyricsService.languageOf('Other.id.lrc', 'Song'), isNull);
+    expect(Lyrics.languageTags('zh_Hant').first, 'zh-hant');
+    expect(Lyrics.languageTags('zh_Hans'), contains('zh-cn'));
   });
 }

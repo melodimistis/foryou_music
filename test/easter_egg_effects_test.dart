@@ -9,8 +9,11 @@ import 'package:foryou_music/easter_eggs/ambient/drips.dart';
 import 'package:foryou_music/easter_eggs/ambient/film.dart';
 import 'package:foryou_music/easter_eggs/ambient/photos.dart';
 import 'package:foryou_music/easter_eggs/ambient/scanlines.dart';
+import 'package:foryou_music/easter_eggs/ambient/smoke.dart';
+import 'package:foryou_music/easter_eggs/ambient/camcorder.dart';
 import 'package:foryou_music/easter_eggs/ambient/checker.dart';
 import 'package:foryou_music/easter_eggs/ambient/cracks.dart';
+import 'package:foryou_music/easter_eggs/ambient/curtain.dart';
 import 'package:foryou_music/easter_eggs/ambient/glass.dart';
 import 'package:foryou_music/easter_eggs/ambient/grain.dart';
 import 'package:foryou_music/easter_eggs/ambient/light.dart';
@@ -28,6 +31,7 @@ import 'package:foryou_music/easter_eggs/memories.dart';
 import 'package:foryou_music/easter_eggs/lyric_effects.dart';
 import 'package:foryou_music/easter_eggs/moments.dart';
 import 'package:foryou_music/easter_eggs/particles/particle_overlay.dart';
+import 'package:foryou_music/easter_eggs/phone.dart';
 import 'package:foryou_music/easter_eggs/particles/particle_preset.dart';
 import 'package:foryou_music/easter_eggs/player_effects.dart';
 import 'package:foryou_music/easter_eggs/registry.dart';
@@ -1564,6 +1568,7 @@ void main() {
         ParticleShape.diamond,
         ParticleShape.cherry,
         ParticleShape.toothbrush,
+        ParticleShape.balloon,
       ]) {
         expect(ShapeBook.pathOf(shape), isNotNull, reason: shape.name);
         final box = ShapeBook.outlineOf(shape).getBounds();
@@ -2690,6 +2695,548 @@ void main() {
     await tester.tap(find.text('Stop'));
     await tester.pump();
     expect(eggs.previewing, isFalse);
+  });
+
+  group('storms, stars, balloons and pools', () {
+    EggEntry named(String title) =>
+        eggRegistry.firstWhere((e) => e.title == title);
+    T pieceOf<T extends EggPiece>(String title) =>
+        named(title).pieces.whereType<T>().first;
+    EggMomentState at(String title, int ms) =>
+        EggMoments.at(pieceOf<MomentsPiece>(title), Duration(milliseconds: ms));
+    EggShow show(String title) =>
+        EggShow(key: title, pieces: named(title).pieces);
+    bool warm(Color c) => c.r > c.b;
+    bool blueish(Color c) => c.b >= c.r && c.b >= c.g;
+    void paintAll(CustomPainter painter, Size size) {
+      final recorder = ui.PictureRecorder();
+      painter.paint(Canvas(recorder), size);
+      recorder.endRecording().dispose();
+    }
+
+    test('Loose rains until she is set free, then the sun comes out', () {
+      expect(at('Loose', 3000).levelOf(1), 0);
+      expect(at('Loose', 3000).ambient, 0);
+      expect(at('Loose', 40000).levelOf(1), 1);
+      expect(at('Loose', 11724).flash, isNotNull);
+      expect(at('Loose', 95000).levelOf(1), 0);
+      expect(at('Loose', 95000).ambient, 1);
+      expect(at('Loose', 95000).tint!.light.b, greaterThan(0.99));
+      expect(at('Loose', 120000).ambient, lessThan(1));
+      expect(at('Loose', 170000).letterbox, 0);
+    });
+
+    test('Loose talks to itself first, then speaks for itself', () {
+      final loose = show('Loose');
+      final inner = loose.lyricStyleAt(const Duration(milliseconds: 51588))!;
+      final own = loose.lyricStyleAt(const Duration(milliseconds: 116296))!;
+      expect(inner, isNot(same(own)));
+      expect(inner.italic, isTrue);
+      expect(inner.hot, containsAll(['coward', 'king', 'power']));
+      expect(inner.hotColor, isNull);
+      expect(EggLyricFx.ghostLevel(inner, 'Who are you helping?'), 1);
+      expect(inner.ghost!.colors.every(blueish), isTrue);
+      expect(own.italic, isFalse);
+      expect(own.ghost, isNull);
+      expect(own.fade, contains('never'));
+      List<LyricWord> words(List<String> t) => [
+        for (final w in t) LyricWord(Duration.zero, w),
+      ];
+      final coward = words(['What ', 'are ', 'you, ', 'a ', 'cow', 'ard?']);
+      expect(
+        [
+          for (var i = 0; i < coward.length; i++)
+            EggLyricFx.isHot(inner, coward, i),
+        ],
+        [false, false, false, false, true, true],
+      );
+    });
+
+    test('Loose ends on a phone call that slides the panel away', () {
+      final phone = pieceOf<PhoneCallPiece>('Loose');
+      expect(phone.number, contains('X'));
+      expect(phone.ring, const Duration(milliseconds: 158600));
+      Duration ms(int v) => Duration(milliseconds: v);
+      expect(EggPhone.stageAt(phone, ms(150000)), PhoneStage.hidden);
+      expect(EggPhone.stageAt(phone, ms(159000)), PhoneStage.ringing);
+      expect(EggPhone.stageAt(phone, ms(170000)), PhoneStage.talking);
+      expect(EggPhone.stageAt(phone, ms(185000)), PhoneStage.ended);
+      expect(EggPhone.slideAt(phone, ms(150000)), 0);
+      expect(EggPhone.slideAt(phone, ms(158900)), inExclusiveRange(0, 1));
+      expect(EggPhone.slideAt(phone, ms(158900), still: true), 1);
+      expect(EggPhone.slideAt(phone, ms(162000)), 1);
+      expect(EggPhone.linesAt(phone, ms(160000)), isEmpty);
+      expect(EggPhone.linesAt(phone, ms(168000)), hasLength(2));
+      expect(
+        EggPhone.linesAt(phone, ms(185000)).last.text,
+        contains('phone number'),
+      );
+      expect(EggPhone.clock(ms(75000)), '01:15');
+      expect(EggPhone.asksToSave(phone, ms(180000)), isFalse);
+      expect(
+        [
+          for (final l in phone.lines)
+            if (l.mine) l.text,
+        ],
+        ['Take it'],
+      );
+      expect(EggPhone.asksToSave(phone, ms(182000)), isTrue);
+      expect(EggPhone.linesAt(phone, ms(171000)).last.text, "I'll be outside");
+      expect(EggPhone.buzz(phone, ms(159000)), isNot(Offset.zero));
+      expect(EggPhone.buzz(phone, ms(159000), still: true), Offset.zero);
+      expect(EggPhone.buzz(phone, ms(170000)), Offset.zero);
+      for (final t in [150000, 159000, 163500, 176000, 182000, 185200]) {
+        for (final still in [false, true]) {
+          paintAll(
+            PhonePainter(
+              piece: phone,
+              position: () => ms(t),
+              still: still,
+              repaint: ValueNotifier(0),
+            ),
+            const Size(360, 420),
+          );
+        }
+      }
+    });
+
+    test('Always stays blue, still and old', () {
+      expect(at('Always', 60000).ambient, 0);
+      for (final ms in [108000, 125000, 195000, 220000]) {
+        final tint = at('Always', ms).tint!;
+        expect(blueish(tint.light), isTrue, reason: '$ms');
+        expect(blueish(tint.dark), isTrue, reason: '$ms');
+      }
+      for (final m in pieceOf<MomentsPiece>('Always').moments) {
+        if (m.kind == MomentKind.flash) {
+          expect(blueish(m.color!), isTrue);
+        }
+      }
+      expect(at('Always', 190000).ambient, 1);
+      final look = pieceOf<LyricStylePiece>('Always');
+      expect(look.motion, LyricMotion.still);
+      expect(look.font, 'YoungSerif');
+      expect(look.smear, isNotNull);
+      expect(look.ghost!.colors.every(blueish), isTrue);
+      expect(look.fade, contains('ways'));
+      final retro = pieceOf<RetroPiece>('Always');
+      expect(retro.titleFont, 'MeieScript');
+      expect(retro.titleScale, greaterThan(1));
+      expect(retro.font, 'YoungSerif');
+      expect(retro.smooth, isTrue);
+      expect(named('Always').pieces.whereType<FilmPiece>(), hasLength(1));
+      expect(named('Always').pieces.whereType<CoverGlowPiece>(), isEmpty);
+      expect(
+        EggLyrics.wordOffset(
+          look,
+          index: 2,
+          progress: 0.5,
+          clock: const Duration(seconds: 3),
+          lift: 4,
+          since: 0.2,
+        ),
+        Offset.zero,
+      );
+      final styled = EggLyrics.style(const TextStyle(fontSize: 26), look);
+      expect(styled.shadows, hasLength(2));
+      expect(styled.fontFamily, 'YoungSerif');
+    });
+
+    test('Best Friend lets balloons go when he says he is happy', () {
+      final balloons = named('Best Friend').pieces
+          .whereType<ParticlePiece>()
+          .firstWhere((p) => p.shape == ParticleShape.balloon);
+      expect(balloons.preset, ParticlePreset.bubbles);
+      expect(ShapeBook.upright(ParticleShape.balloon), isTrue);
+      expect(at('Best Friend', 20000).levelOf(1), 0);
+      expect(at('Best Friend', 74000).levelOf(2), 0);
+      expect(at('Best Friend', 74400).levelOf(2), 1);
+      expect(at('Best Friend', 178000).levelOf(1), lessThan(0.2));
+      expect(at('Best Friend', 210000).levelOf(1), 1);
+      expect(at('Best Friend', 262000).levelOf(1), 0);
+      expect(at('Best Friend', 9950).shake, isNot(Offset.zero));
+      final look = pieceOf<LyricStylePiece>('Best Friend');
+      expect(look.hype, contains('best friend'));
+      expect(look.tears, contains('cry'));
+      expect(look.sparks!.keywordShapes['great'], ParticleShape.star);
+      expect(look.gapShape, ParticleShape.balloon);
+    });
+
+    test('Happiness stays in the pool until the very last happy', () {
+      for (final ms in [45000, 60000, 120000, 180000]) {
+        expect(warm(at('Happiness', ms).tint!.light), isFalse, reason: '$ms');
+        expect(at('Happiness', ms).levelOf(2), 0, reason: '$ms');
+      }
+      expect(at('Happiness', 181176).flash, isNotNull);
+      expect(warm(at('Happiness', 200000).tint!.light), isTrue);
+      expect(at('Happiness', 200000).levelOf(2), 1);
+      expect(at('Happiness', 200000).levelOf(1), 0);
+      expect(at('Happiness', 27000).letterbox, 0);
+      expect(at('Happiness', 270000).letterbox, 0);
+      final look = pieceOf<LyricStylePiece>('Happiness');
+      expect(look.neon, contains('happy'));
+      expect(look.bright, contains('like to be happy'));
+      expect(look.sparks!.keywordShapes['roses'], ParticleShape.rose);
+      expect(look.neon, containsAll(['proud', 'am']));
+      expect(look.sparks!.keywordShapes['proud'], ParticleShape.heart);
+      expect(look.bright, contains('I am the one'));
+      expect(warm(at('Happiness', 49800).flash!), isTrue);
+      expect(warm(at('Happiness', 109700).flash!), isTrue);
+    });
+
+    test('Happiness draws the curtain: a peek, then the real close', () {
+      final curtain = pieceOf<CurtainPiece>('Happiness');
+      Duration ms(int v) => Duration(milliseconds: v);
+      expect(warm(curtain.color), isTrue);
+      expect(EggCurtain.levelAt(curtain, ms(20000)), 0);
+      expect(
+        EggCurtain.levelAt(curtain, ms(28000)),
+        allOf(greaterThan(0.1), lessThanOrEqualTo(curtain.peek)),
+      );
+      expect(EggCurtain.levelAt(curtain, ms(32000)), 0);
+      expect(EggCurtain.levelAt(curtain, ms(240000)), 0);
+      expect(EggCurtain.levelAt(curtain, ms(257000)), inExclusiveRange(0, 1));
+      expect(EggCurtain.levelAt(curtain, ms(275000)), 1);
+      expect(EggCurtain.closeAt(curtain, ms(28000)), 0);
+      for (final t in [0, 28000, 257000, 279000]) {
+        paintAll(
+          CurtainPainter(
+            piece: curtain,
+            position: () => ms(t),
+            repaint: ValueNotifier(0),
+          ),
+          const Size(400, 800),
+        );
+      }
+    });
+
+    testWidgets('the phone stage hides the panel only while a call shows', (
+      tester,
+    ) async {
+      final player = PlayerController(FakeEngine(), recordPlay: (_) async {});
+      final eggs = EasterEggController(player: player);
+      addTearDown(() {
+        eggs.dispose();
+        player.dispose();
+      });
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: eggs,
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: EggPhoneStage(child: Text('panel')),
+          ),
+        ),
+      );
+      expect(find.byType(Flow), findsNothing);
+      expect(find.text('panel'), findsOneWidget);
+      eggs.preview([pieceOf<PhoneCallPiece>('Loose')]);
+      await tester.pump();
+      expect(find.byType(Flow), findsOneWidget);
+      expect(find.text('panel'), findsOneWidget);
+      eggs.stopPreview();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(Flow), findsNothing);
+    });
+  });
+
+  group('magnets, embers, autumn, palace, honey and smoke', () {
+    EggEntry named(String title) =>
+        eggRegistry.firstWhere((e) => e.title == title);
+    T pieceOf<T extends EggPiece>(String title) =>
+        named(title).pieces.whereType<T>().first;
+    EggMomentState at(String title, int ms) =>
+        EggMoments.at(pieceOf<MomentsPiece>(title), Duration(milliseconds: ms));
+    bool warm(Color c) => c.r > c.b;
+    bool gray(Color c) => (c.r - c.b).abs() < 0.02 && (c.r - c.g).abs() < 0.02;
+    void paintAll(CustomPainter painter, Size size) {
+      final recorder = ui.PictureRecorder();
+      painter.paint(Canvas(recorder), size);
+      recorder.endRecording().dispose();
+    }
+
+    test('bee, hexagon, plane and magnet stay inside the unit box', () {
+      for (final shape in [
+        ParticleShape.bee,
+        ParticleShape.hexagon,
+        ParticleShape.plane,
+        ParticleShape.magnet,
+      ]) {
+        expect(ShapeBook.pathOf(shape), isNotNull, reason: shape.name);
+        final box = ShapeBook.outlineOf(shape).getBounds();
+        expect(box.left, greaterThanOrEqualTo(-1.001), reason: shape.name);
+        expect(box.right, lessThanOrEqualTo(1.001), reason: shape.name);
+        expect(box.top, greaterThanOrEqualTo(-1.001), reason: shape.name);
+        expect(box.bottom, lessThanOrEqualTo(1.001), reason: shape.name);
+        expect(box.width, greaterThan(1.2), reason: shape.name);
+      }
+      expect(ShapeBook.upright(ParticleShape.bee), isTrue);
+      expect(ShapeBook.upright(ParticleShape.plane), isTrue);
+      expect(ShapeBook.upright(ParticleShape.hexagon), isFalse);
+      expect(
+        ShapeBook.outlineOf(ParticleShape.hexagon).contains(Offset.zero),
+        isFalse,
+      );
+    });
+
+    test('magnet words push apart and snap together when sung', () {
+      const gap = EggLyricFx.magnetGap;
+      expect(EggLyricFx.magnetPull(-1, 0), -gap);
+      expect(EggLyricFx.magnetPull(-1, 1), gap);
+      expect(EggLyricFx.magnetPull(EggLyricFx.magnetSnap, 0), 0);
+      expect(EggLyricFx.magnetPull(5, 1), 0);
+      expect(EggLyricFx.magnetPull(0.05, 0).abs(), lessThan(gap));
+      const look = LyricStylePiece(motion: LyricMotion.magnet);
+      final waiting = EggLyrics.wordOffset(
+        look,
+        index: 2,
+        progress: 0,
+        clock: Duration.zero,
+        lift: 2,
+      );
+      final sung = EggLyrics.wordOffset(
+        look,
+        index: 2,
+        progress: 1,
+        clock: Duration.zero,
+        lift: 2,
+        since: 2,
+      );
+      expect(waiting.dx, -gap);
+      expect(sung.dx, 0);
+      expect(sung.dy, -2);
+    });
+
+    test('Magnets flips between the red and the blue pole', () {
+      expect(at('Magnets', 50000).tint, isNull);
+      expect(warm(pieceOf<AppTintPiece>('Magnets').dark), isFalse);
+      expect(warm(at('Magnets', 62000).tint!.dark), isTrue);
+      expect(warm(at('Magnets', 105000).tint!.dark), isFalse);
+      expect(warm(at('Magnets', 160000).tint!.dark), isTrue);
+      expect(at('Magnets', 50000).levelOf(1), 0);
+      expect(at('Magnets', 110000).levelOf(1), 1);
+      expect(at('Magnets', 132100).flash, isNotNull);
+      expect(at('Magnets', 132100).shake, isNot(Offset.zero));
+      final look = pieceOf<LyricStylePiece>('Magnets');
+      expect(look.motion, LyricMotion.magnet);
+      expect(look.neon, containsAll(['magnet', 'magnets']));
+      List<LyricWord> words(List<String> t) => [
+        for (final w in t) LyricWord(Duration.zero, w),
+      ];
+      final line = words(['Like ', 'some ', 'kind ', 'of ', 'mag', 'net']);
+      expect(EggLyricFx.isNeon(look, line, 4), isTrue);
+      expect(EggLyricFx.isNeon(look, line, 5), isTrue);
+      expect(EggLyricFx.isNeon(look, line, 0), isFalse);
+      expect(pieceOf<ThumbPiece>('Magnets').shape, ParticleShape.magnet);
+    });
+
+    test('Backburner stokes the embers on every backburner', () {
+      final levels = [
+        for (final ms in [80000, 90600, 93100, 96000, 98800, 101700])
+          at('Backburner', ms).levelOf(1),
+      ];
+      for (var k = 1; k < levels.length; k++) {
+        expect(levels[k], greaterThan(levels[k - 1]), reason: '$k');
+      }
+      expect(levels.last, 1);
+      expect(at('Backburner', 150000).levelOf(2), 0);
+      expect(at('Backburner', 192000).levelOf(2), greaterThan(0.5));
+      expect(gray(at('Backburner', 147000).tint!.light), isTrue);
+      expect(warm(at('Backburner', 152000).tint!.light), isTrue);
+      final look = pieceOf<LyricStylePiece>('Backburner');
+      List<LyricWord> words(List<String> t) => [
+        for (final w in t) LyricWord(Duration.zero, w),
+      ];
+      final line = words(['Your ', 'back', 'bur', 'ner']);
+      expect(EggLyricFx.isNeon(look, line, 1), isTrue);
+      expect(EggLyricFx.isNeon(look, line, 3), isTrue);
+      expect(EggLyricFx.isNeon(look, line, 0), isFalse);
+      expect(pieceOf<CamcorderPiece>('Backburner').date, isNotEmpty);
+    });
+
+    test('the camcorder blinks, counts and keeps to the corners', () {
+      expect(EggCamcorder.timecode(const Duration(seconds: 3725)), '01:02:05');
+      expect(EggCamcorder.timecode(Duration.zero), '00:00:00');
+      expect(EggCamcorder.dotOn(const Duration(milliseconds: 100)), isTrue);
+      expect(EggCamcorder.dotOn(const Duration(milliseconds: 900)), isFalse);
+      expect(
+        EggCamcorder.dotOn(const Duration(milliseconds: 900), still: true),
+        isTrue,
+      );
+      const piece = CamcorderPiece(date: 'AUG 12 2022');
+      final painter = CamcorderPainter(
+        piece: piece,
+        padding: const EdgeInsets.only(top: 24, bottom: 16),
+        position: () => const Duration(seconds: 61),
+        repaint: ValueNotifier(0),
+      );
+      final view = painter.viewOf(const Size(400, 800));
+      expect(view.top, 24 + EggCamcorder.top);
+      expect(view.bottom, 800 - 16 - EggCamcorder.side);
+      paintAll(painter, const Size(400, 800));
+      paintAll(painter, const Size(10, 10));
+    });
+
+    test('Before falls into autumn and fades every before', () {
+      expect(at('Before', 20000).levelOf(1), 0);
+      expect(at('Before', 40000).levelOf(1), 1);
+      expect(gray(at('Before', 140000).tint!.light), isTrue);
+      expect(warm(at('Before', 165000).tint!.light), isTrue);
+      expect(at('Before', 176100).shake, isNot(Offset.zero));
+      expect(at('Before', 233000).levelOf(1), 0);
+      final echoes = [
+        for (final ms in [106500, 110100, 113350, 117650])
+          at('Before', ms).flash!.a,
+      ];
+      for (var k = 1; k < echoes.length; k++) {
+        expect(echoes[k], lessThan(echoes[k - 1]), reason: '$k');
+      }
+      final look = pieceOf<LyricStylePiece>('Before');
+      List<LyricWord> words(List<String> t) => [
+        for (final w in t) LyricWord(Duration.zero, w),
+      ];
+      final line = words(['Like ', 'they ', 'were ', 'before']);
+      expect(EggLyricFx.fades(look, line, 3), isTrue);
+      expect(EggLyricFx.fades(look, line, 0), isFalse);
+      expect(EggLyricFx.ghostOf(look, 'Like they were before'), isTrue);
+    });
+
+    test('drop dead faints on drop dead and cuts off every might', () {
+      expect(pieceOf<FramePiece>('drop dead').style, FrameStyle.gilded);
+      final faint = at('drop dead', 72800).flash!;
+      expect(faint.a, greaterThan(0.8));
+      expect(faint.r, 0);
+      for (final ms in [139520, 213620, 217320]) {
+        expect(at('drop dead', ms).flash!.a, greaterThan(0.8), reason: '$ms');
+      }
+      expect(at('drop dead', 75000).flash, isNull);
+      expect(at('drop dead', 80000).levelOf(3), 0);
+      expect(at('drop dead', 82500).levelOf(3), 1);
+      expect(at('drop dead', 120000).levelOf(3), 0);
+      expect(at('drop dead', 145000).levelOf(2), 1);
+      expect(at('drop dead', 190000).levelOf(2), 0);
+      expect(at('drop dead', 224900).tint!.dark, const Color(0xFF000000));
+      final look = pieceOf<LyricStylePiece>('drop dead');
+      expect(
+        EggLyricFx.hypeOf(look, 'but kiss me and i might drop dead'),
+        isTrue,
+      );
+      List<LyricWord> words(List<String> t) => [
+        for (final w in t) LyricWord(Duration.zero, w),
+      ];
+      final line = words(['have ', 'you ', 'ever ', 'been ', 'to ', 'japan?']);
+      expect(EggLyricFx.spins(look, line, 5), isTrue);
+    });
+
+    test('honeybee glows on honeybee and swarms in the instrumental', () {
+      expect(at('honeybee', 20000).levelOf(1), 0);
+      expect(at('honeybee', 34000).levelOf(1), 1);
+      expect(warm(at('honeybee', 31000).flash!), isTrue);
+      expect(at('honeybee', 100000).levelOf(2), 0);
+      expect(at('honeybee', 140000).levelOf(2), 1);
+      expect(at('honeybee', 165000).levelOf(2), lessThan(0.5));
+      expect(warm(at('honeybee', 82000).tint!.dark), isTrue);
+      final look = pieceOf<LyricStylePiece>('honeybee');
+      List<LyricWord> words(List<String> t) => [
+        for (final w in t) LyricWord(Duration.zero, w),
+      ];
+      final line = words(['baby ', 'boy, ', 'honey', 'bee']);
+      expect(EggLyricFx.isNeon(look, line, 2), isTrue);
+      expect(EggLyricFx.isNeon(look, line, 3), isTrue);
+      final stickers = pieceOf<StickerPiece>('honeybee');
+      expect(stickers.place, StickerPlace.cover);
+      expect(
+        stickers.shapes,
+        containsAll([ParticleShape.bee, ParticleShape.hexagon]),
+      );
+    });
+
+    test('cigarette smoke turns honeybee to ash and lets memories go dark', () {
+      expect(at('cigarette smoke', 0).levelOf(1), 0);
+      expect(at('cigarette smoke', 20000).levelOf(1), greaterThan(0.5));
+      expect(at('cigarette smoke', 100000).tint, isNull);
+      expect(gray(pieceOf<AppTintPiece>('cigarette smoke').light), isTrue);
+      expect(warm(at('cigarette smoke', 163300).flash!), isTrue);
+      expect(warm(at('cigarette smoke', 164000).tint!.light), isTrue);
+      expect(gray(at('cigarette smoke', 175000).tint!.light), isTrue);
+      expect(at('cigarette smoke', 166800).levelOf(2), greaterThan(0.5));
+      expect(at('cigarette smoke', 180000).levelOf(2), 0);
+      final lights = [
+        for (final ms in [
+          290000,
+          306000,
+          312000,
+          318000,
+          324000,
+          333000,
+          340000,
+        ])
+          at('cigarette smoke', ms).tint!.light.r,
+      ];
+      for (var k = 1; k < lights.length; k++) {
+        expect(lights[k], lessThan(lights[k - 1]), reason: '$k');
+      }
+      expect(at('cigarette smoke', 330000).levelOf(3), 1);
+      final look = pieceOf<LyricStylePiece>('cigarette smoke');
+      expect(look.motion, LyricMotion.still);
+      expect(look.hotColor, isNull);
+      List<LyricWord> words(List<String> t) => [
+        for (final w in t) LyricWord(Duration.zero, w),
+      ];
+      final honey = words(['ho', 'ney', 'bee']);
+      for (var i = 0; i < honey.length; i++) {
+        expect(EggLyricFx.isNeon(look, honey, i), isTrue, reason: '$i');
+      }
+    });
+
+    test('smoke rises from the bottom, swells and fades out', () {
+      const piece = SmokePiece(count: 6, opacity: 0.3, height: 0.6);
+      for (final t in [0.0, 3.0, 7.5, 30.0]) {
+        final wisps = EggSmoke.wispsAt(piece, t);
+        expect(wisps, hasLength(12));
+        for (final w in wisps) {
+          expect(w.alpha, inInclusiveRange(0, 0.3));
+          expect(w.at.dy, inInclusiveRange(0.3, 1.1));
+          expect(w.radius, greaterThan(0));
+        }
+      }
+      expect(EggSmoke.wispsAt(const SmokePiece(count: 99), 1), hasLength(48));
+      expect(
+        EggSmoke.wispsAt(piece, 2).first.at,
+        isNot(EggSmoke.wispsAt(piece, 4).first.at),
+      );
+      paintAll(
+        SmokePainter(piece: piece, time: () => 5, repaint: ValueNotifier(0)),
+        const Size(400, 800),
+      );
+    });
+
+    testWidgets('smoke and camcorder draw in the layer and stop when still', (
+      tester,
+    ) async {
+      for (final still in [false, true]) {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: EggView(
+              still: still,
+              show: const EggShow(
+                key: 'smoke',
+                pieces: [
+                  SmokePiece(group: 1),
+                  CamcorderPiece(date: 'AUG 12 2022'),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(SmokeOverlay), findsOneWidget);
+        expect(find.byType(CamcorderOverlay), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
 

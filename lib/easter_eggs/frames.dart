@@ -44,6 +44,7 @@ class EggFrames {
     FrameStyle.polaroid => const EdgeInsets.fromLTRB(10, 10, 10, 40),
     FrameStyle.postcard => const EdgeInsets.all(12),
     FrameStyle.gothic => const EdgeInsets.all(10),
+    FrameStyle.gilded => const EdgeInsets.all(14),
   };
 
   static double archRise(double width) {
@@ -344,6 +345,75 @@ class FrameBackPainter extends CustomPainter {
           ..drawLine(sill.topLeft, sill.topRight, _paint);
         _paint.color = frame.accent.withValues(alpha: 0.5);
         canvas.drawPath(EggFrames.archOf(all.deflate(2)), _paint);
+      case FrameStyle.gilded:
+        final outer = RRect.fromRectAndRadius(all, const Radius.circular(4));
+        canvas.drawShadow(
+          Path()..addRRect(outer),
+          const Color(0xFF000000),
+          8,
+          false,
+        );
+        final deep = Color.lerp(frame.accent, const Color(0xFF000000), 0.45)!;
+        final shine = Color.lerp(frame.accent, const Color(0xFFFFFFFF), 0.55)!;
+        _paint
+          ..style = PaintingStyle.fill
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [shine, frame.accent, deep, frame.accent, shine, deep],
+            stops: const [0, 0.2, 0.42, 0.6, 0.8, 1],
+          ).createShader(all);
+        canvas.drawRRect(outer, _paint);
+        _paint
+          ..shader = null
+          ..style = PaintingStyle.stroke;
+        for (final (inset, width, color) in [
+          (2.0, 1.2, shine.withValues(alpha: 0.9)),
+          (5.5, 1.6, deep.withValues(alpha: 0.8)),
+          (8.5, 1.0, shine.withValues(alpha: 0.7)),
+        ]) {
+          _paint
+            ..strokeWidth = width
+            ..color = color;
+          canvas.drawRect(all.deflate(inset), _paint);
+        }
+        _paint
+          ..strokeWidth = 2
+          ..color = deep;
+        canvas.drawRect(cover.inflate(1), _paint);
+        _paint.style = PaintingStyle.fill;
+        final step = 9.0;
+        for (final edge in [
+          (all.topLeft, all.topRight),
+          (all.bottomLeft, all.bottomRight),
+          (all.topLeft, all.bottomLeft),
+          (all.topRight, all.bottomRight),
+        ]) {
+          final (a, b) = edge;
+          final length = (b - a).distance;
+          final count = (length / step).floor();
+          final dir = (b - a) / length;
+          final inward = Offset(
+            a.dx == all.left && b.dx == all.left
+                ? 1
+                : a.dx == all.right && b.dx == all.right
+                ? -1
+                : 0,
+            a.dy == all.top && b.dy == all.top
+                ? 1
+                : a.dy == all.bottom && b.dy == all.bottom
+                ? -1
+                : 0,
+          );
+          for (var k = 2; k < count - 1; k++) {
+            _paint.color = (k.isEven ? shine : deep).withValues(alpha: 0.55);
+            canvas.drawCircle(
+              a + dir * (k * step) + inward * 11.5,
+              1.3,
+              _paint,
+            );
+          }
+        }
     }
   }
 
@@ -471,6 +541,40 @@ class FrameFrontPainter extends CustomPainter {
           ..strokeWidth = 3
           ..color = frame.ink;
         canvas.drawPath(glass, _paint);
+      case FrameStyle.gilded:
+        final shine = Color.lerp(frame.accent, const Color(0xFFFFFFFF), 0.55)!;
+        final deep = Color.lerp(frame.accent, const Color(0xFF000000), 0.45)!;
+        _paint
+          ..style = PaintingStyle.fill
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.center,
+            colors: const [Color(0x22FFF6E0), Color(0x00FFF6E0)],
+          ).createShader(Offset.zero & size);
+        canvas.drawRect(Offset.zero & size, _paint);
+        _paint.shader = null;
+        for (final c in [
+          const Offset(0, 0),
+          Offset(w, 0),
+          Offset(0, size.height),
+          Offset(w, size.height),
+        ]) {
+          _paint.color = deep;
+          canvas.drawCircle(c, 9.5, _paint);
+          _paint.color = frame.accent;
+          canvas.drawCircle(c, 8, _paint);
+          for (var k = 0; k < 6; k++) {
+            final a = k * math.pi / 3;
+            _paint.color = shine;
+            canvas.drawCircle(
+              c + Offset(math.cos(a), math.sin(a)) * 5,
+              2.2,
+              _paint,
+            );
+          }
+          _paint.color = deep;
+          canvas.drawCircle(c, 2.4, _paint);
+        }
     }
   }
 

@@ -1,8 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../services/haptics.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'app_glass.dart';
 
 class FastScrollList extends StatefulWidget {
   const FastScrollList({
@@ -116,26 +116,24 @@ class _LetterBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipOval(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          width: 56,
-          height: 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.16),
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white24),
-          ),
-          child: Text(
-            letter,
-            style: const TextStyle(
-              color: Colors.white,
-              fontFamily: 'Inter',
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-            ),
+    return AppGlass.surface(
+      shape: const LiquidOval(),
+      child: Container(
+        width: 56,
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Text(
+          letter,
+          style: const TextStyle(
+            color: Colors.white,
+            fontFamily: 'Inter',
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),

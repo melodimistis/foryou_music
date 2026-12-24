@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/song.dart';
+import '../l10n/l10n.dart';
 
 enum ExportResult { saved, cancelled, empty, failed }
 
@@ -45,7 +46,7 @@ class PlaylistExport {
     if (!songs.any((s) => s.available)) return ExportResult.empty;
     try {
       final saved = await FilePicker.saveFile(
-        dialogTitle: 'Export playlist',
+        dialogTitle: Language.current.exportPlaylist,
         fileName: fileName(name),
         bytes: Uint8List.fromList(utf8.encode(m3u(songs))),
         mimeType: 'audio/x-mpegurl',

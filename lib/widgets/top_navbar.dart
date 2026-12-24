@@ -1,8 +1,10 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../app/layout.dart';
 import '../app/theme.dart';
+import 'app_glass.dart';
+import 'desktop_shell.dart';
 
 class GlassTopBar extends StatelessWidget {
   const GlassTopBar({
@@ -14,6 +16,7 @@ class GlassTopBar extends StatelessWidget {
   });
 
   static const double height = 60;
+  static const double miniHeight = 48;
   static const _radius = Radius.circular(20);
 
   final String title;
@@ -21,21 +24,31 @@ class GlassTopBar extends StatelessWidget {
   final Widget? trailing;
   final bool solid;
 
+  static double heightOf(BuildContext context) =>
+      AppLayout.on(context) == AppLayout.mini ? miniHeight : height;
+
   static double extentOf(BuildContext context) =>
-      MediaQuery.paddingOf(context).top + height;
+      MediaQuery.paddingOf(context).top + heightOf(context);
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     const shape = BorderRadius.vertical(bottom: _radius);
+    final flat =
+        DesktopShell.maybeOf(context) != null ||
+        AppLayout.on(context) == AppLayout.mini;
 
     final bar = AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      height: top + height,
+      height: extentOf(context),
       padding: EdgeInsets.only(top: top, left: 8, right: 8),
       decoration: BoxDecoration(
-        color: solid ? AppColors.bar : AppColors.bar.withValues(alpha: 0.6),
-        borderRadius: shape,
+        color: flat
+            ? AppColors.background
+            : solid
+            ? AppColors.bar
+            : AppColors.bar.withValues(alpha: 0.6),
+        borderRadius: flat ? null : shape,
       ),
       child: NavigationToolbar(
         leading: leading,
@@ -55,14 +68,18 @@ class GlassTopBar extends StatelessWidget {
       ),
     );
 
+    if (flat) return bar;
+
     return CustomPaint(
       foregroundPainter: const _BottomEdgePainter(_radius),
       child: ClipRRect(
         borderRadius: shape,
         child: solid
             ? bar
-            : BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+            : GlassContainer(
+                shape: const LiquidRoundedRectangle(borderRadius: 0),
+                settings: AppGlass.bar,
+                useOwnLayer: true,
                 child: bar,
               ),
       ),

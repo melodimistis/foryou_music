@@ -7,6 +7,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'message_writer.dart';
+import '../../l10n/l10n.dart';
 
 class YoruMessenger {
   YoruMessenger();
@@ -14,12 +15,11 @@ class YoruMessenger {
   static bool get supported => !kIsWeb && Platform.isAndroid;
 
   static const channelId = 'yoru_messages';
-  static const channelName = 'Messages from Yoru';
-  static const _details = NotificationDetails(
+  static NotificationDetails get _details => NotificationDetails(
     android: AndroidNotificationDetails(
       channelId,
-      channelName,
-      channelDescription: 'A few words from Yoru about your music',
+      Language.current.yoruMessagesTitle,
+      channelDescription: Language.current.notifChannelBody,
       icon: 'ic_stat_foryou',
       styleInformation: BigTextStyleInformation(''),
     ),

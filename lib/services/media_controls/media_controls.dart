@@ -10,6 +10,7 @@ class MediaSnapshot {
     required this.canPrevious,
     required this.canNext,
     required this.capturedAt,
+    this.canSeek = true,
     this.artPath,
   });
 
@@ -37,6 +38,7 @@ class MediaSnapshot {
   final Duration position;
   final bool canPrevious;
   final bool canNext;
+  final bool canSeek;
   final DateTime capturedAt;
 
   final String? artPath;

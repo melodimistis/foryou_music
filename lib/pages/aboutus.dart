@@ -9,6 +9,7 @@ import '../services/links.dart';
 import '../widgets/foryou_logo.dart';
 import '../widgets/info_blocks.dart';
 import '../widgets/yoru_avatar.dart';
+import '../l10n/l10n.dart';
 
 class AboutUsPage extends StatelessWidget {
   const AboutUsPage({super.key});
@@ -52,8 +53,10 @@ class AboutUsPage extends StatelessWidget {
               future: PackageInfo.fromPlatform(),
               builder: (context, snap) => Text(
                 snap.hasData
-                    ? 'Version ${snap.data!.version} (${snap.data!.buildNumber})'
-                    : 'Version',
+                    ? context.l.versionLabel(
+                        '${snap.data!.version} (${snap.data!.buildNumber})',
+                      )
+                    : context.l.versionPlain,
                 style: const TextStyle(
                   color: Colors.white38,
                   fontFamily: 'Inter',
@@ -63,15 +66,11 @@ class AboutUsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const InfoText(
-          'A music player for the music you already own. No account, no '
-          'streaming, no ads. Just your folders, your favourites and your '
-          'history, kept on your device and shaped around how you listen.',
-        ),
+        InfoText(context.l.aboutBody),
         const SizedBox(height: 12),
-        const Text(
-          'For You, By You and All Yours!',
-          style: TextStyle(
+        Text(
+          context.l.motto,
+          style: const TextStyle(
             color: Colors.white,
             fontFamily: 'Inter',
             fontSize: 15,
@@ -80,60 +79,59 @@ class AboutUsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 28),
-        const Row(
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            YoruAvatar(size: 48),
-            SizedBox(width: 14),
+            const YoruAvatar(size: 48),
+            const SizedBox(width: 14),
             Expanded(
-              child: InfoSection(
-                'Meet Yoru',
-                'Yoru is the little companion who listens along with you, '
-                    'greets you when you open the app and picks songs you '
-                    'might have missed.',
-              ),
+              child: InfoSection(context.l.meetYoru, context.l.aboutYoruBody),
             ),
           ],
         ),
-        const InfoSection(
-          'Coming someday',
-          'Support for your own music server, so the library you host at home '
-              'can play here too. No promises on the date.',
-        ),
-        const InfoHeading('Links'),
+        InfoSection(context.l.comingSomeday, context.l.comingSomedayBody),
+        InfoHeading(context.l.links),
         const SizedBox(height: 4),
         InfoLink(
           icon: Icons.code_rounded,
           label: 'GitHub',
-          detail: 'Source code',
+          detail: context.l.sourceCode,
           onTap: () => Links.open(context, Links.repo),
         ),
         InfoLink(
           icon: Icons.new_releases_outlined,
-          label: 'Releases',
-          detail: 'Downloads and release notes',
+          label: context.l.releases,
+          detail: context.l.releasesDetail,
           onTap: () => Links.open(context, Links.releases),
         ),
         InfoLink(
           icon: Icons.bug_report_outlined,
-          label: 'Issues',
-          detail: 'Report a bug or suggest an idea',
+          label: context.l.issues,
+          detail: context.l.issuesDetail,
           onTap: () => Links.open(context, Links.issues),
         ),
+        const SizedBox(height: 20),
+        InfoHeading(context.l.communityTitle),
+        const SizedBox(height: 6),
+        InfoText(context.l.communityBody),
+        const SizedBox(height: 4),
+        InfoLink(
+          icon: Icons.forum_outlined,
+          label: Links.communityName,
+          detail: context.l.communityDetail,
+          onTap: () => Links.open(context, Links.community),
+        ),
         const SizedBox(height: 28),
-        const Text(
-          'Develop & Maintenance with ${Links.developer}',
-          style: TextStyle(
+        Text(
+          context.l.developedBy(Links.developer),
+          style: const TextStyle(
             color: Colors.white70,
             fontFamily: 'Inter',
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 4),
-        const InfoText(
-          'Free software under the GPL-3.0-only license.',
-          dim: true,
-        ),
+        InfoText(context.l.freeSoftware, dim: true),
       ],
     );
   }

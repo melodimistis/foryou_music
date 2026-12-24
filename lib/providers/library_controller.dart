@@ -12,6 +12,7 @@ import '../services/library_repository.dart';
 import '../services/song_filter.dart';
 import '../services/source_scanner/local_folder_scanner.dart';
 import '../services/source_scanner/source_scanner.dart';
+import '../l10n/l10n.dart';
 
 class LibraryController extends ChangeNotifier {
   LibraryController(
@@ -211,7 +212,7 @@ class LibraryController extends ChangeNotifier {
       }
       final oldPath = Uri.parse(s.rootUri).toFilePath();
       if (p.isWithin(oldPath, newPath) || p.isWithin(newPath, oldPath)) {
-        _lastError = 'This folder overlaps with the source "${s.label}"';
+        _lastError = Language.current.folderOverlaps(s.label);
         notifyListeners();
         return null;
       }

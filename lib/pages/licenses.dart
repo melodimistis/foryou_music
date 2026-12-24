@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../app/motion.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/rounded_ink.dart';
+import '../l10n/l10n.dart';
 
 class AppLicenses {
   AppLicenses._();
@@ -12,6 +13,8 @@ class AppLicenses {
   static const interAsset = 'assets/fonts/OFL.txt';
   static const galmuriAsset = 'assets/fonts/Galmuri-OFL.txt';
   static const jacquardAsset = 'assets/fonts/Jacquard-OFL.txt';
+  static const meieAsset = 'assets/fonts/MeieScript-OFL.txt';
+  static const youngSerifAsset = 'assets/fonts/YoungSerif-OFL.txt';
 
   static void register() {
     LicenseRegistry.addLicense(() async* {
@@ -24,6 +27,12 @@ class AppLicenses {
       yield LicenseEntryWithLineBreaks(const [
         'Jacquard 24 (font)',
       ], await rootBundle.loadString(jacquardAsset));
+      yield LicenseEntryWithLineBreaks(const [
+        'Meie Script (font)',
+      ], await rootBundle.loadString(meieAsset));
+      yield LicenseEntryWithLineBreaks(const [
+        'Young Serif (font)',
+      ], await rootBundle.loadString(youngSerifAsset));
     });
   }
 
@@ -47,8 +56,8 @@ class LicensesPage extends StatefulWidget {
   static void open(BuildContext context) => pushMotion(
     context,
     ScreenMotion.info,
-    (_) => const DetailScaffold(
-      title: 'Third-party licenses',
+    (context) => DetailScaffold(
+      title: context.l.thirdPartyLicenses,
       showDock: false,
       body: LicensesPage(),
     ),
@@ -83,9 +92,7 @@ class _LicensesPageState extends State<LicensesPage> {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'ForYou Music is built on the work of these open source '
-                  'projects. Thank you to everyone behind them. '
-                  '${names.length} packages.',
+                  context.l.licensesIntro('${names.length}'),
                   style: const TextStyle(
                     color: Colors.white54,
                     fontFamily: 'Inter',
@@ -110,7 +117,7 @@ class _LicensesPageState extends State<LicensesPage> {
                   ),
                 ),
                 subtitle: Text(
-                  count == 1 ? '1 license' : '$count licenses',
+                  context.l.licenseCount(count),
                   style: const TextStyle(
                     color: Colors.white38,
                     fontFamily: 'Inter',

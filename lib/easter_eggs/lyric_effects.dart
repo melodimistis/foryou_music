@@ -160,7 +160,7 @@ class EggLyricFx {
   }
 
   static bool fades(LyricStylePiece? look, List<LyricWord> words, int i) =>
-      _listed(look?.fade, words, i);
+      _listedWhole(look?.fade, words, i);
 
   static double fadeAt(double since) {
     if (since <= fadeHold) return 1;
@@ -181,6 +181,17 @@ class EggLyricFx {
 
   static String _plain(String text) =>
       text.toLowerCase().replaceAll(_notLetter, '');
+
+  static const magnetGap = 5.0;
+  static const magnetSnap = 0.6;
+
+  static double magnetPull(double since, int index) {
+    final side = index.isEven ? -1.0 : 1.0;
+    if (since < 0) return side * magnetGap;
+    if (since >= magnetSnap) return 0;
+    final t = Curves.elasticOut.transform(since / magnetSnap);
+    return side * magnetGap * (1 - t);
+  }
 
   static const sinkDepth = 6.0;
   static const sinkTime = 1.6;
@@ -230,6 +241,21 @@ class EggLyricFx {
     return key.isNotEmpty && words.any((w) => _plain(w) == key);
   }
 
+  static int wordStart(List<LyricWord> words, int i) {
+    var start = i;
+    while (start > 0 && !_endsWord.hasMatch(words[start - 1].text)) {
+      start--;
+    }
+    return start;
+  }
+
+  static bool _listedWhole(Set<String>? words, List<LyricWord> line, int i) {
+    if (words == null || words.isEmpty || i < 0 || i >= line.length) {
+      return false;
+    }
+    return _listed(words, line, wordStart(line, i));
+  }
+
   static bool hypeOf(LyricStylePiece? look, String text) {
     final hype = look?.hype;
     if (hype == null || hype.isEmpty) return false;
@@ -238,7 +264,7 @@ class EggLyricFx {
   }
 
   static bool isNeon(LyricStylePiece? look, List<LyricWord> words, int i) =>
-      look?.neonColor != null && _listed(look?.neon, words, i);
+      look?.neonColor != null && _listedWhole(look?.neon, words, i);
 
   static ChatSide? chatSide(LyricStylePiece? look, LyricLine line) {
     final chat = look?.chat;
@@ -278,7 +304,7 @@ class EggLyricFx {
     if (hot == null || hot.isEmpty || i < 0 || i >= words.length) {
       return false;
     }
-    final word = _plain(words[i].text);
+    final word = keyOf(words, wordStart(words, i));
     return word.isNotEmpty && hot.any((h) => _plain(h) == word);
   }
 

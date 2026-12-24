@@ -16,6 +16,7 @@ class Notice {
     this.onDismiss,
     this.progress,
     this.duration = const Duration(seconds: 3),
+    this.lines = 2,
   });
 
   final int id;
@@ -29,6 +30,7 @@ class Notice {
   final VoidCallback? onDismiss;
   final ValueListenable<double>? progress;
   final Duration duration;
+  final int lines;
 }
 
 class NoticeController extends ChangeNotifier {
@@ -44,6 +46,7 @@ class NoticeController extends ChangeNotifier {
     VoidCallback? onAction,
     ValueListenable<double>? progress,
     Duration duration = const Duration(seconds: 3),
+    int lines = 2,
   }) => _put(
     Notice(
       id: ++_seq,
@@ -54,6 +57,7 @@ class NoticeController extends ChangeNotifier {
       onAction: onAction,
       progress: progress,
       duration: duration,
+      lines: lines,
     ),
   );
 
@@ -62,7 +66,7 @@ class NoticeController extends ChangeNotifier {
     required String message,
     required String actionLabel,
     required VoidCallback onAction,
-    String dismissLabel = 'Later',
+    String? dismissLabel,
     VoidCallback? onDismiss,
   }) => _put(
     Notice(

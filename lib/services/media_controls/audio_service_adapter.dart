@@ -1,6 +1,8 @@
 import 'package:audio_service/audio_service.dart';
 
 import 'media_controls.dart';
+import '../../l10n/l10n.dart';
+import '../../app/format.dart';
 
 class AudioServiceAdapter implements MediaControlsAdapter {
   _Handler? _handler;
@@ -9,10 +11,11 @@ class AudioServiceAdapter implements MediaControlsAdapter {
   Future<void> start(MediaCommands commands) async {
     _handler = await AudioService.init(
       builder: () => _Handler(commands),
-      config: const AudioServiceConfig(
+      config: AudioServiceConfig(
         androidNotificationChannelId: 'com.melodimistis.foryou.playback',
-        androidNotificationChannelName: 'Playback',
-        androidNotificationChannelDescription: 'Now playing controls',
+        androidNotificationChannelName: Language.current.playbackChannel,
+        androidNotificationChannelDescription:
+            Language.current.playbackChannelBody,
         androidNotificationIcon: 'drawable/ic_stat_foryou',
         androidStopForegroundOnPause: true,
       ),
@@ -46,7 +49,7 @@ class _Handler extends BaseAudioHandler {
     final item = MediaItem(
       id: s.id!,
       title: s.title,
-      artist: s.artist.isEmpty ? 'Unknown artist' : s.artist,
+      artist: artistOrUnknown(s.artist),
       album: s.album.isEmpty ? null : s.album,
       duration: s.duration > Duration.zero ? s.duration : null,
       artUri: s.artPath == null ? null : Uri.file(s.artPath!),
@@ -62,12 +65,12 @@ class _Handler extends BaseAudioHandler {
     playbackState.add(
       PlaybackState(
         controls: [
-          MediaControl.skipToPrevious,
+          if (s.canSeek) MediaControl.skipToPrevious,
           s.playing ? MediaControl.pause : MediaControl.play,
-          MediaControl.skipToNext,
+          if (s.canSeek) MediaControl.skipToNext,
         ],
-        androidCompactActionIndices: const [0, 1, 2],
-        systemActions: const {MediaAction.seek},
+        androidCompactActionIndices: s.canSeek ? const [0, 1, 2] : const [0],
+        systemActions: s.canSeek ? const {MediaAction.seek} : const {},
         processingState: AudioProcessingState.ready,
         playing: s.playing,
         updatePosition: s.position,

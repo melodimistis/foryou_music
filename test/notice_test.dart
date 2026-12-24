@@ -1,8 +1,13 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foryou_music/l10n/l10n.dart';
 import 'package:foryou_music/providers/notice_controller.dart';
+import 'package:foryou_music/services/room/session.dart';
 import 'package:foryou_music/widgets/notice/notice_layer.dart';
 import 'package:provider/provider.dart';
 
@@ -52,6 +57,73 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(IslandNotice), findsNothing);
     expect(notices.current, isNull);
+  });
+
+  testWidgets('long room messages can be read whole on a small phone', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final inter = FontLoader('Inter');
+      for (final f in Directory('assets/fonts').listSync().whereType<File>()) {
+        if (!f.path.contains('Inter_')) continue;
+        inter.addFont(f.readAsBytes().then((b) => ByteData.sublistView(b)));
+      }
+      await inter.load();
+    });
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(360, 803);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    const most = RoomHost.mostEach;
+    for (final scale in [0.9, 1.0, 1.15]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await tester.pumpWidget(app());
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l = lookupAppLocalizations(locale);
+        for (final (message, lines, undo) in [
+          (l.roomSharedPart(most, 1234, most), 4, true),
+          (l.roomSharedMany(most), 2, true),
+          (l.roomMineFull(most), 3, false),
+          (l.roomVersion, 3, false),
+          (l.roomUnreachable, 3, false),
+          (l.roomReturning, 3, false),
+          for (final by in [
+            l.roomPlayedBy,
+            l.roomPausedBy,
+            l.roomSkippedBy,
+            l.roomMovedBy,
+            l.roomPickedBy,
+          ])
+            (by('Samsung Galaxy A14 5G punya Bima Sakti P'), 3, false),
+          (l.roomCantShare, 3, false),
+        ]) {
+          notices.show(
+            message,
+            icon: Icons.queue_music_rounded,
+            actionLabel: undo ? l.undo : null,
+            lines: lines,
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 200));
+          await tester.pump(const Duration(milliseconds: 700));
+          final text = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text(message),
+              matching: find.byType(RichText),
+            ),
+          );
+          expect(
+            text.didExceedMaxLines,
+            isFalse,
+            reason: '$locale at $scale: $message',
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+    }
+    notices.dismiss(notices.current!.id);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('island action runs once and closes; a new notice replaces', (

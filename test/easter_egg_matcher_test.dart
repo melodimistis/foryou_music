@@ -399,6 +399,112 @@ void main() {
       );
     });
 
+    test('the Daniel Caesar and Rex Orange County songs match their files', () {
+      EggEntry named(String title) =>
+          eggRegistry.firstWhere((e) => e.title == title);
+      final songs = [
+        ('Loose', 'Daniel Caesar', 'Freudian', 2017, 5, 185529),
+        (
+          'Always',
+          'Daniel Caesar',
+          'NEVER ENOUGH (Bonus Version)',
+          2023,
+          6,
+          225319,
+        ),
+        (
+          'Best Friend',
+          'Rex Orange County',
+          'Best Friend - Single',
+          2017,
+          1,
+          262237,
+        ),
+        (
+          'Happiness',
+          'Rex Orange County',
+          'Apricot Princess',
+          2017,
+          10,
+          279699,
+        ),
+      ];
+      for (final (title, artist, album, year, track, ms) in songs) {
+        expect(
+          EggMatcher.find(
+            tune(
+              title: title,
+              artist: artist,
+              album: album,
+              year: year,
+              track: track,
+              durationMs: ms,
+            ),
+            eggRegistry,
+          ),
+          same(named(title)),
+          reason: title,
+        );
+      }
+      expect(
+        EggMatcher.find(
+          tune(
+            title: 'Best Friend',
+            artist: 'Rex Orange County',
+            album: 'Best Friend - Single',
+            year: 2017,
+            durationMs: 262237 + 20000,
+          ),
+          eggRegistry,
+        ),
+        isNull,
+      );
+    });
+
+    test('the NIKI and Olivia Rodrigo songs match their files', () {
+      EggEntry named(String title) =>
+          eggRegistry.firstWhere((e) => e.title == title);
+      const album = 'you seem pretty sad for a girl so in love';
+      final songs = [
+        ('Magnets', 'NIKI', 'Buzz', 2024, 7, 217259),
+        ('Backburner', 'NIKI', 'Nicole', 2022, 3, 236539),
+        ('Before', 'NIKI', 'Nicole', 2022, 1, 234059),
+        ('drop dead', 'Olivia Rodrigo', album, 2026, 1, 225005),
+        ('honeybee', 'Olivia Rodrigo', album, 2026, 3, 223019),
+        ('cigarette smoke', 'Olivia Rodrigo', album, 2026, 13, 340949),
+      ];
+      for (final (title, artist, album, year, track, ms) in songs) {
+        expect(
+          EggMatcher.find(
+            tune(
+              title: title,
+              artist: artist,
+              album: album,
+              year: year,
+              track: track,
+              durationMs: ms,
+            ),
+            eggRegistry,
+          ),
+          same(named(title)),
+          reason: title,
+        );
+      }
+      expect(
+        EggMatcher.find(
+          tune(
+            title: 'Before',
+            artist: 'NIKI',
+            album: 'Nicole',
+            year: 2022,
+            durationMs: 234059 + 15000,
+          ),
+          eggRegistry,
+        ),
+        isNull,
+      );
+    });
+
     test('Vivarium also matches its Japanese title', () {
       final vivarium = eggRegistry.firstWhere((e) => e.title == 'Vivarium');
       final song = tune(

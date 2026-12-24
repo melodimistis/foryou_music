@@ -9,8 +9,9 @@ import '../services/song_search.dart';
 import '../pages/album.dart';
 import '../pages/artist.dart';
 import 'context_menu.dart';
-import 'cover_art.dart';
 import 'menu_actions.dart';
+import 'search_start.dart';
+import '../l10n/l10n.dart';
 
 class SearchView extends StatefulWidget {
   const SearchView({super.key, this.active = true});
@@ -24,6 +25,15 @@ class SearchView extends StatefulWidget {
 class _SearchViewState extends State<SearchView> {
   String _query = '';
   final _focus = FocusNode();
+  final _text = TextEditingController();
+
+  void _setQuery(String q) {
+    _text.value = TextEditingValue(
+      text: q,
+      selection: TextSelection.collapsed(offset: q.length),
+    );
+    setState(() => _query = q);
+  }
 
   @override
   void initState() {
@@ -45,6 +55,7 @@ class _SearchViewState extends State<SearchView> {
   @override
   void dispose() {
     _focus.dispose();
+    _text.dispose();
     super.dispose();
   }
 
@@ -63,6 +74,7 @@ class _SearchViewState extends State<SearchView> {
       children: [
         TextField(
           focusNode: _focus,
+          controller: _text,
           onChanged: (v) => setState(() => _query = v),
           textInputAction: TextInputAction.search,
           style: const TextStyle(color: Colors.white, fontFamily: 'Inter'),
@@ -70,7 +82,7 @@ class _SearchViewState extends State<SearchView> {
             filled: true,
             isDense: true,
             fillColor: Colors.white.withValues(alpha: 0.08),
-            hintText: 'Hmm... Any idea?',
+            hintText: context.l.searchHint,
             hintStyle: const TextStyle(color: Colors.white38),
             suffixIcon: const Icon(Icons.search_rounded, color: Colors.white54),
             border: OutlineInputBorder(
@@ -82,45 +94,67 @@ class _SearchViewState extends State<SearchView> {
         const SizedBox(height: 12),
         Expanded(
           child: _query.trim().isEmpty
-              ? const _Hint('Type to find your rhythm...')
+              ? SearchStart(
+                  onQuery: _setQuery,
+                  empty: _Hint(context.l.searchTypeHint),
+                )
               : results.isEmpty && artists.isEmpty && albums.isEmpty
-              ? _Hint('Nothing found for "${_query.trim()}"')
+              ? _Hint(context.l.searchNothingFound(_query.trim()))
               : ListView(
                   padding: EdgeInsets.zero,
                   children: [
                     if (artists.isNotEmpty) ...[
-                      const _Section('Artists'),
+                      _Section(context.l.viewArtists),
                       for (final a in artists)
-                        _EntityRow(
+                        SearchRow(
                           title: a.name,
-                          subtitle: joinNatural(a.genres),
+                          subtitle: joinNatural(a.genres, context.l),
                           coverKey: a.coverKey,
                           circle: true,
-                          onTap: () => ArtistPage.open(context, a),
+                          onTap: (_) {
+                            RecentSearch.remember(
+                              context,
+                              RecentSearch.artist(a),
+                            );
+                            ArtistPage.open(context, a);
+                          },
                         ),
                     ],
                     if (albums.isNotEmpty) ...[
-                      const _Section('Albums'),
+                      _Section(context.l.viewAlbums),
                       for (final a in albums)
-                        _EntityRow(
+                        SearchRow(
                           title: a.title,
-                          subtitle: artistOrUnknown(a.artist),
+                          subtitle: artistOrUnknown(a.artist, context.l),
                           coverKey: a.coverKey,
-                          onTap: () => AlbumPage.open(context, a),
+                          onTap: (cover) {
+                            RecentSearch.remember(
+                              context,
+                              RecentSearch.album(a),
+                            );
+                            AlbumPage.open(context, a, cover);
+                          },
                         ),
                     ],
                     if (results.isNotEmpty &&
                         (artists.isNotEmpty || albums.isNotEmpty))
-                      const _Section('Songs'),
+                      _Section(context.l.viewSongs),
                     for (final (i, s) in results.indexed)
                       MenuTarget(
                         actions: (context) => songActions(context, s),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(10),
                           onTap: s.available
-                              ? () => context
-                                    .read<PlayerController>()
-                                    .playQueue(results, startIndex: i)
+                              ? () {
+                                  RecentSearch.remember(
+                                    context,
+                                    RecentSearch.song(s),
+                                  );
+                                  context.read<PlayerController>().playQueue(
+                                    results,
+                                    startIndex: i,
+                                  );
+                                }
                               : null,
                           child: Opacity(
                             opacity: s.available ? 1 : 0.4,
@@ -147,7 +181,7 @@ class _SearchViewState extends State<SearchView> {
                                           ),
                                         ),
                                         Text(
-                                          artistOrUnknown(s.artist),
+                                          artistOrUnknown(s.artist, context.l),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
@@ -193,67 +227,6 @@ class _Section extends StatelessWidget {
           fontFamily: 'Inter',
           fontSize: 12,
           fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _EntityRow extends StatelessWidget {
-  const _EntityRow({
-    required this.title,
-    required this.subtitle,
-    required this.coverKey,
-    required this.onTap,
-    this.circle = false,
-  });
-
-  final String title;
-  final String subtitle;
-  final String coverKey;
-  final VoidCallback onTap;
-  final bool circle;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        child: Row(
-          children: [
-            CoverArt(coverKey: coverKey, size: 40, radius: 8, circle: circle),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontFamily: 'Inter',
-                      fontSize: 15,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white54,
-                        fontFamily: 'Inter',
-                        fontSize: 11,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

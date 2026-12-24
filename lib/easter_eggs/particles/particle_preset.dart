@@ -34,6 +34,11 @@ enum ParticleShape {
   plus,
   syringe,
   rose,
+  balloon,
+  bee,
+  hexagon,
+  plane,
+  magnet,
 }
 
 enum ParticleMotion { fall, rise, wander, burst }

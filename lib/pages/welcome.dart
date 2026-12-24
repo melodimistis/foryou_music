@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:foryou_music/app/motion.dart';
 import 'dart:async';
@@ -7,6 +9,7 @@ import 'package:foryou_music/services/greetings.dart';
 import 'package:foryou_music/providers/yoru_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:foryou_music/widgets/foryou_logo.dart';
+import '../l10n/l10n.dart';
 
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
@@ -16,14 +19,13 @@ class WelcomePage extends StatefulWidget {
 }
 
 class _WelcomePageState extends State<WelcomePage> {
-  late final String _greeting;
+  final _greetingSeed = Random().nextInt(1 << 30);
   Timer? _timer;
   bool _left = false;
 
   @override
   void initState() {
     super.initState();
-    _greeting = Greetings.random();
     _timer = Timer(const Duration(seconds: 5), _goToMain);
   }
 
@@ -77,7 +79,10 @@ class _WelcomePageState extends State<WelcomePage> {
                     ),
                     child: Center(
                       child: Text(
-                        _greeting,
+                        Greetings.random(
+                          random: Random(_greetingSeed),
+                          words: context.l,
+                        ),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white,

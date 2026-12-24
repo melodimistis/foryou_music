@@ -8,6 +8,7 @@ class ShellController extends ChangeNotifier {
   static const libraries = 2;
   static const about = 3;
   static const legal = 4;
+  static const commitment = 5;
 
   int _index = home;
   bool _menuOpen = false;
@@ -18,10 +19,14 @@ class ShellController extends ChangeNotifier {
     libraryView.addListener(notifyListeners);
   }
 
+  void Function()? onRoom;
+  void Function()? onPlayer;
+
   int get index => _index;
   bool get menuOpen => _menuOpen;
   bool get searchOpen => _searchOpen;
   bool get panelOpen => _menuOpen || _searchOpen;
+  bool get searching => _searchOpen || _index == search;
 
   int get dockIndex =>
       _searchOpen ? search : (_index == search ? home : _index);
@@ -53,6 +58,10 @@ class ShellController extends ChangeNotifier {
     _menuOpen = !_menuOpen;
     _searchOpen = false;
     notifyListeners();
+  }
+
+  void closeMenu() {
+    if (_menuOpen) closePanels();
   }
 
   void closePanels() {

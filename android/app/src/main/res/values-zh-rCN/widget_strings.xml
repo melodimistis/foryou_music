@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">ForYou Music</string>
+    <string name="widget_description">一眼看到你的音乐。调整大小即可切换布局。</string>
+</resources>

@@ -1,3 +1,4 @@
+import '../../app/scroll_behavior.dart';
 import 'dart:math';
 
 import 'package:file_picker/file_picker.dart';
@@ -11,10 +12,11 @@ import '../../providers/equalizer_controller.dart';
 import '../../providers/notice_controller.dart';
 import '../../services/audio/autoeq_parser.dart';
 import '../../services/audio/eq_curve.dart';
+import '../../widgets/glass_popup.dart';
 import '../../widgets/info_blocks.dart';
 import '../../widgets/settings_scaffold.dart';
-import 'storage.dart' show confirmAction;
 import '../../widgets/rounded_ink.dart';
+import '../../l10n/l10n.dart';
 
 typedef EqFile = ({String name, List<int> bytes});
 typedef EqFilePicker = Future<EqFile?> Function();
@@ -387,7 +389,7 @@ class EqualizerPage extends StatefulWidget {
 
   static Future<EqFile?> pickFromDevice() async {
     final file = await FilePicker.pickFile(
-      dialogTitle: 'Choose a ParametricEQ.txt file',
+      dialogTitle: Language.current.chooseEqFile,
       type: FileType.custom,
       allowedExtensions: const ['txt'],
     );
@@ -406,20 +408,20 @@ class EqualizerPage extends StatefulWidget {
 class _EqualizerPageState extends State<EqualizerPage> {
   int _selected = -1;
 
-  static String _status(EqStatus status) => switch (status) {
-    EqStatus.unsupported => 'Not available on this device',
-    EqStatus.off => 'Off. Music plays exactly as it is.',
-    EqStatus.active => 'On',
-    EqStatus.failed =>
-      'Could not start on this device. Music keeps playing without it.',
-  };
+  static String _status(EqStatus status, AppLocalizations l) =>
+      switch (status) {
+        EqStatus.unsupported => l.eqUnsupported,
+        EqStatus.off => l.eqStatusOff,
+        EqStatus.active => l.eqStatusOn,
+        EqStatus.failed => l.eqStatusFailed,
+      };
 
   Future<void> _add(EqualizerController eq) async {
     final index = await eq.addFilter();
     if (!mounted) return;
     if (index < 0) {
       context.read<NoticeController>().show(
-        'A preset holds up to ${EqProfile.maxFilters} filters',
+        context.l.eqMaxFilters('${EqProfile.maxFilters}'),
         icon: Icons.tune_rounded,
       );
       return;
@@ -434,13 +436,12 @@ class _EqualizerPageState extends State<EqualizerPage> {
 
   Future<void> _reset(EqualizerController eq) async {
     if (eq.matchingPreset == null && eq.profile.filters.isNotEmpty) {
+      final l = context.l;
       final ok = await confirmAction(
         context,
-        title: 'Reset the equalizer?',
-        body:
-            'Your unsaved changes are removed and the sound goes back to '
-            'flat. Saved presets stay.',
-        action: 'Reset',
+        title: l.eqResetTitle,
+        body: l.eqResetBody,
+        action: l.reset,
       );
       if (!ok) return;
     }
@@ -450,54 +451,51 @@ class _EqualizerPageState extends State<EqualizerPage> {
 
   Future<void> _saveAs(EqualizerController eq) async {
     final notices = context.read<NoticeController>();
+    final l = context.l;
     final known = eq.userPresets.any((p) => p.name == eq.profile.name);
-    final name = await showDialog<String>(
-      context: context,
+    final name = await showGlassDialog<String>(
+      context,
       builder: (context) => _NameDialog(initial: known ? eq.profile.name : ''),
     );
     if (name == null) return;
-    final error = await eq.saveAs(name);
+    final error = await eq.saveAs(name, l);
     notices.show(
-      error ?? 'Saved "${name.trim()}"',
+      error ?? l.savedName(name.trim()),
       icon: error == null ? Icons.check_rounded : Icons.error_outline_rounded,
     );
   }
 
   Future<void> _deletePreset(EqualizerController eq, EqProfile preset) async {
     final notices = context.read<NoticeController>();
+    final l = context.l;
     final ok = await confirmAction(
       context,
-      title: 'Delete "${preset.name}"?',
-      body: 'The preset is removed. The sound you hear now does not change.',
-      action: 'Delete',
+      title: l.deletePresetTitle(preset.name),
+      body: l.deletePresetBody,
+      action: l.delete,
     );
     if (!ok) return;
     await eq.deletePreset(preset.name);
     notices.show(
-      'Deleted "${preset.name}"',
+      l.deletedName(preset.name),
       icon: Icons.delete_outline_rounded,
     );
   }
 
   Future<void> _import(EqualizerController eq) async {
     final notices = context.read<NoticeController>();
+    final l = context.l;
     final EqFile? file;
     try {
       file = await (widget.pickFile ?? EqualizerPage.pickFromDevice)();
     } catch (e) {
       debugPrint('Could not open the file: $e');
-      notices.show(
-        'Could not open that file',
-        icon: Icons.error_outline_rounded,
-      );
+      notices.show(l.couldNotOpenFile, icon: Icons.error_outline_rounded);
       return;
     }
     if (file == null) return;
     if (file.bytes.isEmpty || file.bytes.length > EqualizerPage.maxFileBytes) {
-      notices.show(
-        'That does not look like a ParametricEQ.txt file',
-        icon: Icons.error_outline_rounded,
-      );
+      notices.show(l.notEqFile, icon: Icons.error_outline_rounded);
       return;
     }
     final result = await eq.importAutoEq(
@@ -507,7 +505,7 @@ class _EqualizerPageState extends State<EqualizerPage> {
     if (!mounted) return;
     if (result.isEmpty) {
       notices.show(
-        'No filters found. Choose the ParametricEQ.txt file from AutoEq.',
+        l.noFiltersFound,
         icon: Icons.error_outline_rounded,
         duration: const Duration(seconds: 5),
       );
@@ -515,9 +513,11 @@ class _EqualizerPageState extends State<EqualizerPage> {
     }
     setState(() => _selected = -1);
     final count = result.filters.length;
-    final skipped = result.skipped == 0 ? '' : ', ${result.skipped} left out';
+    final skipped = result.skipped == 0
+        ? ''
+        : l.filtersLeftOut('${result.skipped}');
     notices.show(
-      'Imported $count ${count == 1 ? 'filter' : 'filters'}$skipped',
+      '${l.importedFilters(count)}$skipped',
       icon: Icons.check_rounded,
     );
   }
@@ -525,16 +525,11 @@ class _EqualizerPageState extends State<EqualizerPage> {
   @override
   Widget build(BuildContext context) {
     final eq = context.watch<EqualizerController>();
+    final l = context.l;
     if (!eq.supported) {
-      return const SettingsScaffold(
-        title: 'Equalizer',
-        children: [
-          InfoSection(
-            'Not available on this device',
-            'The equalizer needs Android 9 or newer. It is not available on '
-                'Linux or Windows yet. Music plays exactly as it is.',
-          ),
-        ],
+      return SettingsScaffold(
+        title: l.equalizer,
+        children: [InfoSection(l.eqUnsupported, l.eqUnsupportedBody)],
       );
     }
 
@@ -544,38 +539,40 @@ class _EqualizerPageState extends State<EqualizerPage> {
     final headroom = eq.headroom;
 
     return SettingsScaffold(
-      title: 'Equalizer',
+      title: l.equalizer,
       children: [
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Equalizer', style: _title),
-            subtitle: Text(_status(eq.status), style: _subtitle),
+            title: Text(l.equalizer, style: _title),
+            subtitle: Text(_status(eq.status, l), style: _subtitle),
             value: eq.enabled,
             onChanged: eq.setEnabled,
           ),
         ),
         const SizedBox(height: 8),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final preset in eq.presets)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _Pill(
-                    label: preset.name,
-                    selected: identical(preset, matching),
-                    onTap: () {
-                      setState(() => _selected = -1);
-                      eq.select(preset);
-                    },
-                    onLongPress: EqualizerController.isBuiltIn(preset.name)
-                        ? null
-                        : () => _deletePreset(eq, preset),
+        DragScroll(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final preset in eq.presets)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _Pill(
+                      label: presetLabel(preset.name, l),
+                      selected: identical(preset, matching),
+                      onTap: () {
+                        setState(() => _selected = -1);
+                        eq.select(preset);
+                      },
+                      onLongPress: EqualizerController.isBuiltIn(preset.name)
+                          ? null
+                          : () => _deletePreset(eq, preset),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -590,11 +587,10 @@ class _EqualizerPageState extends State<EqualizerPage> {
         const SizedBox(height: 8),
         Text(
           profile.filters.isEmpty
-              ? 'Flat. Add a filter or pick a preset to shape the sound.'
+              ? l.eqFlatHint
               : headroom > 0.05
-              ? 'Volume lowered by ${headroom.toStringAsFixed(1)} dB so the '
-                    'boost does not distort.'
-              : 'Drag a point, or tap it to fine-tune below.',
+              ? l.eqHeadroom(headroom.toStringAsFixed(1))
+              : l.eqDragHint,
           style: _subtitle,
         ),
         const SizedBox(height: 16),
@@ -621,47 +617,31 @@ class _EqualizerPageState extends State<EqualizerPage> {
             _Action(
               icon: Icons.add_rounded,
               label: profile.isFull
-                  ? '${EqProfile.maxFilters} of ${EqProfile.maxFilters} filters'
-                  : 'Add filter',
+                  ? l.eqFiltersFull('${EqProfile.maxFilters}')
+                  : l.addFilter,
               onTap: profile.isFull ? null : () => _add(eq),
             ),
             _Action(
               icon: Icons.file_open_outlined,
-              label: 'Import AutoEq',
+              label: l.importAutoEq,
               onTap: () => _import(eq),
             ),
             _Action(
               icon: Icons.bookmark_add_outlined,
-              label: 'Save as preset',
+              label: l.saveAsPreset,
               onTap: profile.filters.isEmpty ? null : () => _saveAs(eq),
             ),
             _Action(
               icon: Icons.restart_alt_rounded,
-              label: 'Reset',
+              label: l.reset,
               onTap: profile.filters.isEmpty ? null : () => _reset(eq),
             ),
           ],
         ),
         const SizedBox(height: 24),
-        const InfoSection(
-          'How it works',
-          'Each filter raises or lowers one part of the sound. Peak shapes '
-              'the area around its frequency, low shelf everything below it '
-              'and high shelf everything above it. Q sets how wide a filter '
-              'reaches: a lower Q is wider and gentler.',
-        ),
-        const InfoSection(
-          'Why a boost lowers the volume',
-          'When you raise part of the sound, the whole song is turned down '
-              'by the same amount so loud moments do not distort. Lowering '
-              'what you have too much of keeps the volume up.',
-        ),
-        const InfoSection(
-          'Headphone profiles',
-          'AutoEq publishes tuning profiles for thousands of headphones. '
-              'Download the ParametricEQ.txt file for yours, tap Import '
-              'AutoEq and choose it. Long press a saved preset to delete it.',
-        ),
+        InfoSection(l.eqHowTitle, l.eqHowBody),
+        InfoSection(l.eqBoostTitle, l.eqBoostBody),
+        InfoSection(l.eqHeadphonesTitle, l.eqHeadphonesBody),
       ],
     );
   }
@@ -717,18 +697,20 @@ class _Action extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton.icon(
-      style: TextButton.styleFrom(
-        padding: EdgeInsets.zero,
-        alignment: Alignment.centerLeft,
-      ),
-      onPressed: onTap,
-      icon: Icon(icon),
-      label: Text(
-        label,
-        style: const TextStyle(
-          fontFamily: 'Inter',
-          fontWeight: FontWeight.w600,
+    return TileBleed(
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          padding: TileBleed.padding,
+          alignment: Alignment.centerLeft,
+        ),
+        onPressed: onTap,
+        icon: Icon(icon),
+        label: Text(
+          label,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -761,9 +743,8 @@ class _FilterRow extends StatelessWidget {
       fontSize: 14,
       fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
     );
-    return InkWell(
+    return RoomyInk(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
@@ -773,8 +754,10 @@ class _FilterRow extends StatelessWidget {
               flex: 5,
               child: Text(
                 filter.enabled
-                    ? filter.type.label
-                    : '${filter.type.label}, off',
+                    ? filterTypeLabel(filter.type, context.l)
+                    : context.l.filterOff(
+                        filterTypeLabel(filter.type, context.l),
+                      ),
                 style: style,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -824,8 +807,8 @@ class _FilterEditor extends StatelessWidget {
     double current,
     EqFilter Function(double value) apply,
   ) async {
-    final typed = await showDialog<double>(
-      context: context,
+    final typed = await showGlassDialog<double>(
+      context,
       builder: (context) =>
           _NumberDialog(title: title, unit: unit, initial: current),
     );
@@ -846,13 +829,18 @@ class _FilterEditor extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Filter ${index + 1}', style: _title)),
+              Expanded(
+                child: Text(
+                  context.l.filterNumber('${index + 1}'),
+                  style: _title,
+                ),
+              ),
               Switch(
                 value: filter.enabled,
                 onChanged: (v) => onChanged(filter.copyWith(enabled: v)),
               ),
               IconButton(
-                tooltip: 'Remove filter',
+                tooltip: context.l.removeFilter,
                 color: Colors.white70,
                 icon: const Icon(Icons.delete_outline_rounded),
                 onPressed: onRemove,
@@ -867,7 +855,7 @@ class _FilterEditor extends StatelessWidget {
               children: [
                 for (final type in EqFilterType.values)
                   _Pill(
-                    label: type.label,
+                    label: filterTypeLabel(type, context.l),
                     selected: type == filter.type,
                     onTap: () => onChanged(
                       filter.copyWith(
@@ -884,7 +872,7 @@ class _FilterEditor extends StatelessWidget {
             ),
           ),
           _Dial(
-            label: 'Frequency',
+            label: context.l.frequency,
             text: EqFormat.hz(filter.frequency),
             value:
                 log(filter.frequency / EqFilter.minFrequency) /
@@ -901,14 +889,14 @@ class _FilterEditor extends StatelessWidget {
             onCommit: onCommit,
             onType: () => _type(
               context,
-              'Frequency',
+              context.l.frequency,
               'Hz',
               filter.frequency,
               (v) => filter.copyWith(frequency: v),
             ),
           ),
           _Dial(
-            label: 'Gain',
+            label: context.l.gain,
             text: EqFormat.db(filter.gain),
             value: (filter.gain + EqFilter.maxGain) / (2 * EqFilter.maxGain),
             divisions: (EqFilter.maxGain * 4).round(),
@@ -921,7 +909,7 @@ class _FilterEditor extends StatelessWidget {
             onCommit: onCommit,
             onType: () => _type(
               context,
-              'Gain',
+              context.l.gain,
               'dB',
               filter.gain,
               (v) => filter.copyWith(gain: v),
@@ -991,8 +979,9 @@ class _Dial extends StatelessWidget {
             ),
           ),
         ),
-        InkWell(
+        RoomyInk(
           onTap: onType,
+          room: const EdgeInsets.only(right: 10),
           borderRadius: BorderRadius.circular(8),
           child: Container(
             width: 84,
@@ -1036,10 +1025,15 @@ class _NumberDialogState extends State<_NumberDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      title: Text(widget.title),
-      content: TextField(
+    return GlassPopup(
+      title: widget.title,
+      oneLine: true,
+      primary: (label: context.l.set, onPressed: _done),
+      secondary: (
+        label: context.l.cancel,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      child: TextField(
         controller: _text,
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(
@@ -1051,13 +1045,6 @@ class _NumberDialogState extends State<_NumberDialog> {
         ),
         onSubmitted: (_) => _done(),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        TextButton(onPressed: _done, child: const Text('Set')),
-      ],
     );
   }
 }
@@ -1084,24 +1071,28 @@ class _NameDialogState extends State<_NameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surface,
-      title: const Text('Save as preset'),
-      content: TextField(
+    return GlassPopup(
+      title: context.l.saveAsPreset,
+      oneLine: true,
+      primary: (label: context.l.save, onPressed: _done),
+      secondary: (
+        label: context.l.cancel,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      child: TextField(
         controller: _text,
         autofocus: true,
         maxLength: EqProfile.maxNameLength,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(hintText: 'Preset name'),
+        decoration: InputDecoration(hintText: context.l.presetName),
         onSubmitted: (_) => _done(),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        TextButton(onPressed: _done, child: const Text('Save')),
-      ],
     );
   }
 }
+
+String filterTypeLabel(EqFilterType type, AppLocalizations l) => switch (type) {
+  EqFilterType.peak => l.filterPeak,
+  EqFilterType.lowShelf => l.filterLowShelf,
+  EqFilterType.highShelf => l.filterHighShelf,
+};

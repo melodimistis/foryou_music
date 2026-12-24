@@ -143,7 +143,9 @@ class MprisObject extends DBusObject {
     'CanGoPrevious': DBusBoolean(_s.canPrevious),
     'CanPlay': DBusBoolean(_s.hasSong),
     'CanPause': DBusBoolean(_s.hasSong),
-    'CanSeek': DBusBoolean(_s.hasSong && _s.duration > Duration.zero),
+    'CanSeek': DBusBoolean(
+      _s.hasSong && _s.canSeek && _s.duration > Duration.zero,
+    ),
     'CanControl': const DBusBoolean(true),
   };
 
@@ -268,7 +270,7 @@ class MprisObject extends DBusObject {
         if (call.signature != DBusSignature('x')) {
           return DBusMethodErrorResponse.invalidArgs();
         }
-        if (!_s.hasSong) break;
+        if (!_s.hasSong || !_s.canSeek) break;
         final offset = Duration(microseconds: call.values[0].asInt64());
         final target = _positionNow() + offset;
         if (_s.duration > Duration.zero && target > _s.duration) {
@@ -282,7 +284,8 @@ class MprisObject extends DBusObject {
         }
         final track = call.values[0].asObjectPath();
         final pos = Duration(microseconds: call.values[1].asInt64());
-        if (track != _trackId() ||
+        if (!_s.canSeek ||
+            track != _trackId() ||
             pos < Duration.zero ||
             (_s.duration > Duration.zero && pos > _s.duration)) {
           break;

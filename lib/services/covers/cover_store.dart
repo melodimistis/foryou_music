@@ -10,11 +10,33 @@ class CoverStore {
 
   static Directory? get dir => _dir;
 
+  static const guestPrefix = 'room-';
+
+  static Directory? get guestDir {
+    final dir = _dir;
+    return dir == null ? null : guestDirBeside(dir);
+  }
+
+  static Directory guestDirBeside(Directory dir) =>
+      Directory(p.join(dir.parent.path, 'room_covers'));
+
+  static Future<void> clearGuests() async {
+    final dir = guestDir;
+    if (dir == null) return;
+    try {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } on FileSystemException {
+      return;
+    }
+  }
+
   static Future<Directory> init() async {
     final base = await getApplicationSupportDirectory();
     final dir = Directory(p.join(base.path, 'covers'));
     await dir.create(recursive: true);
-    return _dir = dir;
+    _dir = dir;
+    await clearGuests();
+    return dir;
   }
 
   static Future<int> pruneIn(Directory dir, Set<String> keep) async {
@@ -60,6 +82,14 @@ class CoverStore {
   static File? fileFor(String coverKey) {
     final dir = _dir;
     if (dir == null || coverKey.isEmpty) return null;
+    if (coverKey.startsWith(guestPrefix)) {
+      return File(
+        p.join(
+          guestDirBeside(dir).path,
+          p.basename(coverKey.substring(guestPrefix.length)),
+        ),
+      );
+    }
     return File(p.join(dir.path, coverKey));
   }
 }

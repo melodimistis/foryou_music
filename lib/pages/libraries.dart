@@ -1,21 +1,26 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 import '../app/format.dart';
+import '../app/layout.dart';
 import '../app/motion.dart';
 import '../app/theme.dart';
 import '../models/album.dart';
+import '../models/playlist.dart';
 import '../models/song.dart';
 import '../providers/collections_controller.dart';
 import '../providers/library_controller.dart';
 import '../providers/player_controller.dart';
 import '../providers/yoru_controller.dart';
 import '../widgets/add_to_playlist_sheet.dart';
+import '../widgets/collection_grid.dart';
 import '../widgets/collection_view.dart';
-import '../widgets/cover_art.dart';
 import '../widgets/fast_scroll_list.dart';
 import '../widgets/media_row.dart';
+import '../widgets/page_swap.dart';
 import '../widgets/song_swipe.dart';
 import '../widgets/menu_actions.dart';
 import '../widgets/context_menu.dart';
@@ -25,42 +30,157 @@ import 'artist.dart';
 import 'playlist.dart';
 import 'settings/storage.dart';
 import '../widgets/tips.dart';
+import '../l10n/l10n.dart';
+import '../services/yoru_lines.dart';
+import '../widgets/yoru_typing.dart';
+import '../widgets/rounded_ink.dart';
 
 enum LibraryView {
-  songs('Songs', Icons.music_note_rounded, 'You have a good taste you know?'),
-  albums(
-    'Albums',
-    Icons.album_outlined,
-    'Wow, you have a lot of albums here. Whats your favorite?',
-  ),
-  artists(
-    'Artists',
-    Icons.mic_none_rounded,
-    'Tell me your favorite artist! I wanna hear them song with you',
-  ),
-  playlists('Playlists', Icons.queue_music_rounded, 'What your mood today?');
+  songs(Icons.music_note_rounded),
+  albums(Icons.album_outlined),
+  artists(Icons.mic_none_rounded),
+  playlists(Icons.queue_music_rounded);
 
-  const LibraryView(this.label, this.icon, this.yoruLine);
+  const LibraryView(this.icon);
 
-  final String label;
   final IconData icon;
-  final String yoruLine;
+
+  String label(AppLocalizations l) => switch (this) {
+    songs => l.viewSongs,
+    albums => l.viewAlbums,
+    artists => l.viewArtists,
+    playlists => l.viewPlaylists,
+  };
+
+  String yoruLine(
+    YoruLines lines,
+    LibraryController library,
+    CollectionsController collections,
+  ) => switch (this) {
+    songs => lines.songs(library.songs),
+    albums => lines.albums(library.albums),
+    artists => lines.artists(library.artists),
+    playlists => lines.playlists(
+      collections.playlists,
+      favourites: library.songsByIds(collections.favouriteIds),
+    ),
+  };
 }
 
-class LibrariesPage extends StatelessWidget {
+class LibrariesPage extends StatefulWidget {
   const LibrariesPage({super.key, required this.view});
 
   final ValueNotifier<LibraryView?> view;
 
   @override
+  State<LibrariesPage> createState() => _LibrariesPageState();
+}
+
+class _LibrariesPageState extends State<LibrariesPage>
+    with SingleTickerProviderStateMixin {
+  static final _motion = motionSlots[ScreenMotion.detail]!;
+
+  late final AnimationController _open;
+  late final Eased _eased;
+  late final Widget _hub = _Hub(onOpen: _show);
+  late Widget? _list = _listOf(widget.view.value);
+
+  @override
+  void initState() {
+    super.initState();
+    _open = AnimationController(
+      vsync: this,
+      duration: _motion.duration,
+      reverseDuration: _motion.reverseDuration,
+      value: widget.view.value == null ? 0 : 1,
+    )..addStatusListener((_) => setState(() {}));
+    _eased = Eased(_open);
+    widget.view.addListener(_go);
+  }
+
+  @override
+  void didUpdateWidget(LibrariesPage old) {
+    super.didUpdateWidget(old);
+    if (old.view == widget.view) return;
+    old.view.removeListener(_go);
+    widget.view.addListener(_go);
+    _go();
+  }
+
+  void _show(LibraryView? view) => widget.view.value = view;
+
+  Widget? _listOf(LibraryView? view) => view == null
+      ? null
+      : ColoredBox(
+          color: AppColors.background,
+          child: _LibraryList(
+            view: view,
+            onSelect: _show,
+            onBack: () => _show(null),
+          ),
+        );
+
+  void _go() {
+    final view = widget.view.value;
+    setState(() => _list = _listOf(view) ?? _list);
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still || !PageSwap.seenNow(context)) {
+      _open.value = view == null ? 0 : 1;
+    } else {
+      view == null ? _open.reverse() : _open.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.view.removeListener(_go);
+    _eased.dispose();
+    _open.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<LibraryView?>(
-      valueListenable: view,
-      builder: (context, current, _) => current == null
-          ? _Hub(onOpen: (v) => view.value = v)
-          : _LibraryList(view: current, onSelect: (v) => view.value = v),
+    final onHub = widget.view.value == null;
+    final list = _list;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Visibility(
+          visible: !_open.isCompleted,
+          maintainState: true,
+          child: IgnorePointer(
+            ignoring: !onHub,
+            child: _motion.covered(_eased, _hub),
+          ),
+        ),
+        if (list != null && !_open.isDismissed)
+          IgnorePointer(ignoring: onHub, child: _motion.enter(_eased, list)),
+      ],
     );
   }
+}
+
+enum _AlbumSort { name, artist, year, added }
+
+enum _PlaylistSort { yours, name, updated }
+
+class _Sorts {
+  _Sorts._();
+
+  static final albums = ValueNotifier(_AlbumSort.name);
+  static final playlists = ValueNotifier(_PlaylistSort.yours);
+}
+
+int _addedOf(Album a) =>
+    a.songs.fold(0, (m, s) => s.addedMs > m ? s.addedMs : m);
+
+Future<void> _newPlaylist(BuildContext context) async {
+  final collections = context.read<CollectionsController>();
+  final name = await askPlaylistName(context);
+  if (name == null || name.trim().isEmpty) return;
+  final p = await collections.createPlaylist(name);
+  if (context.mounted) await PlaylistPage.open(context, p.id);
 }
 
 class _Hub extends StatelessWidget {
@@ -77,7 +197,7 @@ class _Hub extends StatelessWidget {
       return Padding(
         padding: EdgeInsets.only(top: mq.top, bottom: mq.bottom),
         child: _EmptyState(
-          lib.isScanning ? 'Scanning your music...' : 'No songs yet',
+          lib.isScanning ? context.l.scanningMusic : context.l.noSongsYet,
           action: lib.isScanning
               ? null
               : FilledButton.icon(
@@ -87,90 +207,195 @@ class _Hub extends StatelessWidget {
                     (_) => const StoragePage(),
                   ),
                   icon: const Icon(Icons.folder_open_rounded),
-                  label: const Text('Open Storage'),
+                  label: Text(context.l.openStorage),
                 ),
         ),
       );
     }
 
+    final collections = context.watch<CollectionsController?>();
+    final playlists = collections?.playlists ?? const <Playlist>[];
+    final playlistMs = playlists.fold(
+      0,
+      (sum, p) =>
+          sum + lib.songsByIds(p.songIds).fold(0, (t, s) => t + s.durationMs),
+    );
+    final favourites = lib.songsByIds(collections?.favouriteIds ?? const []);
+    final artists = lib.artists;
+    final recent = lib.recentlyAdded;
+
+    final shortcuts = <(IconData, String, VoidCallback)>[
+      (
+        Icons.star_rounded,
+        context.l.favourites,
+        () => FavouritesPage.open(context),
+      ),
+      for (final v in LibraryView.values)
+        (v.icon, v.label(context.l), () => onOpen(v)),
+      (Icons.add_rounded, context.l.newPlaylist, () => _newPlaylist(context)),
+    ];
+
+    final above = AppLayout.on(context) == AppLayout.mini ? 8.0 : 24.0;
     return ListView(
-      padding: EdgeInsets.fromLTRB(24, mq.top + 24, 24, mq.bottom + 24),
+      padding: EdgeInsets.fromLTRB(24, mq.top + above, 24, mq.bottom + 24),
       children: [
-        const Text(
-          'Anything?',
-          style: TextStyle(
+        Text(
+          context.l.librariesHeading,
+          style: const TextStyle(
             color: Colors.white,
             fontFamily: 'Inter',
             fontSize: 24,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const Text(
-          'See all your music here',
-          style: TextStyle(
+        Text(
+          context.l.librariesSubheading,
+          style: const TextStyle(
             color: Colors.white70,
             fontFamily: 'Inter',
             fontSize: 13,
           ),
         ),
         const SizedBox(height: 14),
-        for (final pair in const [
-          [LibraryView.songs, LibraryView.artists],
-          [LibraryView.albums, LibraryView.playlists],
-        ])
-          Row(
-            children: [
-              for (final v in pair)
-                Expanded(
-                  child: _HubEntry(view: v, onTap: () => onOpen(v)),
+        LayoutBuilder(
+          builder: (context, c) {
+            final columns = c.maxWidth >= 640 ? 6 : 3;
+            final width = c.maxWidth / columns;
+            return Wrap(
+              children: [
+                for (final (icon, label, onTap) in shortcuts)
+                  SizedBox(
+                    width: width,
+                    child: _HubEntry(icon: icon, label: label, onTap: onTap),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 22),
+        ShelfHeading(
+          icon: Icons.queue_music_rounded,
+          title: context.l.viewPlaylists,
+          subtitle: [
+            context.l.playlistCount(playlists.length),
+            if (playlistMs > 0) formatLength(playlistMs, context.l),
+          ].join(' · '),
+          onMore: () => onOpen(LibraryView.playlists),
+        ),
+        const SizedBox(height: 12),
+        Shelf(
+          itemCount: playlists.length + 1,
+          itemBuilder: (context, i, size) {
+            if (i == 0) {
+              return CollectionCard(
+                title: context.l.favourites,
+                subtitle: context.l.songCount(favourites.length),
+                coverKey: coverOf(favourites),
+                size: size,
+                onTap: (cover) => FavouritesPage.open(context, cover),
+              );
+            }
+            final p = playlists[i - 1];
+            final songs = lib.songsByIds(p.songIds);
+            return MenuTarget(
+              actions: (context) => playlistActions(context, p),
+              child: CollectionCard(
+                title: p.name,
+                subtitle: context.l.songCount(songs.length),
+                coverKey: playlistCoverOf(context, p.id, songs),
+                size: size,
+                onTap: (cover) => PlaylistPage.open(context, p.id, cover),
+              ),
+            );
+          },
+        ),
+        if (artists.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          ShelfHeading(
+            icon: Icons.mic_none_rounded,
+            title: context.l.viewArtists,
+            subtitle: context.l.artistCount(artists.length),
+            onMore: () => onOpen(LibraryView.artists),
+          ),
+          const SizedBox(height: 12),
+          Shelf(
+            size: 112,
+            extraHeight: 34,
+            itemCount: math.min(artists.length, _shelfLimit),
+            itemBuilder: (context, i, size) {
+              final a = artists[i];
+              return MenuTarget(
+                actions: (context) =>
+                    songsActions(context, [for (final s in a.songs) s.id]),
+                child: CollectionCard(
+                  title: a.name,
+                  subtitle: '',
+                  coverKey: a.coverKey,
+                  size: size,
+                  circle: true,
+                  centered: true,
+                  onTap: (_) => ArtistPage.open(context, a),
                 ),
-            ],
+              );
+            },
           ),
-        if (lib.recentlyAdded.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          const Text(
-            'Recently Added',
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: 'Inter',
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-            ),
+        ],
+        if (recent.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          ShelfHeading(
+            icon: Icons.schedule_rounded,
+            title: context.l.recentlyAddedShelf,
+            subtitle: context.l.albumCount(recent.length),
+            onMore: () {
+              _Sorts.albums.value = _AlbumSort.added;
+              onOpen(LibraryView.albums);
+            },
           ),
-          const SizedBox(height: 16),
-          _AlbumGrid(albums: lib.recentlyAdded),
+          const SizedBox(height: 12),
+          Shelf(
+            itemCount: recent.length,
+            itemBuilder: (context, i, size) =>
+                _AlbumCard(album: recent[i], size: size),
+          ),
         ],
       ],
     );
   }
 }
 
-class _HubEntry extends StatelessWidget {
-  const _HubEntry({required this.view, required this.onTap});
+const _shelfLimit = 20;
 
-  final LibraryView view;
+class _HubEntry extends StatelessWidget {
+  const _HubEntry({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return RoomyInk(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      room: const EdgeInsets.symmetric(horizontal: 10),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
         child: Row(
           children: [
-            Icon(view.icon, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
+            Icon(icon, color: Colors.white, size: 18),
+            const SizedBox(width: 6),
             Flexible(
               child: Text(
-                view.label,
+                label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
                   fontFamily: 'Inter',
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -182,73 +407,140 @@ class _HubEntry extends StatelessWidget {
   }
 }
 
-class _AlbumGrid extends StatelessWidget {
-  const _AlbumGrid({required this.albums});
+class _AlbumCard extends StatelessWidget {
+  const _AlbumCard({required this.album, required this.size});
 
-  final List<Album> albums;
+  final Album album;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
+    return MenuTarget(
+      actions: (context) =>
+          songsActions(context, [for (final s in album.songs) s.id]),
+      child: CollectionCard(
+        title: album.title,
+        subtitle: artistOrUnknown(album.artist, context.l),
+        coverKey: album.coverKey,
+        size: size,
+        onTap: (cover) => AlbumPage.open(context, album, cover),
+      ),
+    );
+  }
+}
+
+class _CardRows extends StatelessWidget {
+  const _CardRows({
+    required this.count,
+    required this.labelOf,
+    required this.cardOf,
+  });
+
+  final int count;
+  final String Function(int index) labelOf;
+  final Widget Function(BuildContext context, int index, double size) cardOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = _listPadding(context);
     return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = 20.0;
-        final columns = constraints.maxWidth >= 600 ? 4 : 2;
-        final size = (constraints.maxWidth - gap * (columns - 1)) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: 18,
-          children: [
-            for (final a in albums)
-              MenuTarget(
-                actions: (context) =>
-                    songsActions(context, [for (final s in a.songs) s.id]),
-                child: GestureDetector(
-                  onTap: () => AlbumPage.open(context, a),
-                  child: SizedBox(
-                    width: size,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CoverArt(coverKey: a.coverKey, size: size, radius: 10),
-                        const SizedBox(height: 8),
-                        Text(
-                          a.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontFamily: 'Inter',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          artistOrUnknown(a.artist),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontFamily: 'Inter',
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+      builder: (context, c) {
+        final width = c.maxWidth - padding.horizontal - 16;
+        final columns = CardGrid.columnsFor(
+          width,
+          target: AppLayout.on(context) == AppLayout.mini
+              ? CardGrid.miniTarget
+              : CardGrid.target,
+        );
+        final size = CardGrid.sizeFor(width, columns);
+        final rows = (count / columns).ceil();
+        return FastScrollList(
+          padding: padding,
+          itemCount: rows,
+          labelOf: (i) => labelOf(i * columns),
+          itemBuilder: (context, i) {
+            final from = i * columns;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, CardGrid.runGap),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var j = from; j < from + columns; j++) ...[
+                    if (j > from) const SizedBox(width: CardGrid.gap),
+                    if (j < count)
+                      cardOf(context, j, size)
+                    else
+                      SizedBox(width: size),
+                  ],
+                ],
               ),
-          ],
+            );
+          },
         );
       },
     );
   }
 }
 
+List<SortChoice<_AlbumSort>> _albumSorts(AppLocalizations l) => [
+  SortChoice(_AlbumSort.name, l.sortName),
+  SortChoice(_AlbumSort.artist, l.sortArtist),
+  SortChoice(_AlbumSort.year, l.sortYear),
+  SortChoice(_AlbumSort.added, l.sortRecentlyAdded),
+];
+
+List<SortChoice<_PlaylistSort>> _playlistSorts(AppLocalizations l) => [
+  SortChoice(_PlaylistSort.yours, l.sortYourOrder),
+  SortChoice(_PlaylistSort.name, l.sortName),
+  SortChoice(_PlaylistSort.updated, l.sortRecentlyUpdated),
+];
+
+List<MenuAction> _viewActions(
+  BuildContext context,
+  LibraryView view,
+  Offset anchor,
+) {
+  void shuffleAll() => context.read<PlayerController>().playCollection(
+    context.read<LibraryController>().songs,
+    shuffle: true,
+  );
+  final l = context.l;
+  final shuffle = MenuAction(l.shuffleAll, Icons.shuffle_rounded, shuffleAll);
+  return switch (view) {
+    LibraryView.songs || LibraryView.artists => [shuffle],
+    LibraryView.albums => [
+      sortAction(
+        context,
+        value: _Sorts.albums.value,
+        choices: _albumSorts(l),
+        onChanged: (v) => _Sorts.albums.value = v,
+        anchor: anchor,
+      ),
+      shuffle,
+    ],
+    LibraryView.playlists => [
+      sortAction(
+        context,
+        value: _Sorts.playlists.value,
+        choices: _playlistSorts(l),
+        onChanged: (v) => _Sorts.playlists.value = v,
+        anchor: anchor,
+      ),
+      MenuAction(l.newPlaylist, Icons.add_rounded, () => _newPlaylist(context)),
+    ],
+  };
+}
+
 class _LibraryList extends StatefulWidget {
-  const _LibraryList({required this.view, required this.onSelect});
+  const _LibraryList({
+    required this.view,
+    required this.onSelect,
+    required this.onBack,
+  });
 
   final LibraryView view;
   final ValueChanged<LibraryView> onSelect;
+  final VoidCallback onBack;
 
   @override
   State<_LibraryList> createState() => _LibraryListState();
@@ -297,51 +589,94 @@ class _LibraryListState extends State<_LibraryList> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      PageSwap<LibraryView>(value: widget.view, builder: _page);
+
+  Widget _page(BuildContext context, LibraryView view, Animation<double> seen) {
     final topInset = MediaQuery.paddingOf(context).top;
-    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final layout = AppLayout.on(context);
+    final wide = layout == AppLayout.desktop;
+    final mini = layout == AppLayout.mini;
     final visible = wide || _chipsVisible;
     final yoruOn = context.select<YoruController, bool>((y) => y.enabled);
 
     final header = ColoredBox(
       color: AppColors.background,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
-            child: SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final v in LibraryView.values)
-                    _Chip(
-                      label: v.label,
-                      selected: v == widget.view,
-                      onTap: () => widget.onSelect(v),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(8, mini ? 0 : 10, 8, mini ? 6 : 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  tooltip: context.l.back,
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                  onPressed: widget.onBack,
+                ),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FadeTransition(
+                      opacity: seen,
+                      child: _ViewTitle(
+                        view: view,
+                        onSelect: wide ? null : widget.onSelect,
+                      ),
                     ),
-                ],
-              ),
+                  ),
+                ),
+                Builder(
+                  builder: (context) => IconButton(
+                    tooltip: context.l.more,
+                    icon: const Icon(
+                      Icons.more_vert_rounded,
+                      color: Colors.white,
+                    ),
+                    onPressed: () {
+                      final box = context.findRenderObject()! as RenderBox;
+                      final anchor = box.localToGlobal(
+                        box.size.bottomCenter(Offset.zero),
+                      );
+                      showContextMenu(
+                        context,
+                        anchor,
+                        _viewActions(context, view, anchor),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
-          ),
-          if (yoruOn)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  widget.view.yoruLine,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontFamily: 'Inter',
-                    fontSize: 12,
+            if (yoruOn)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+                child: FadeTransition(
+                  opacity: seen,
+                  child: QuarterBuilder(
+                    key: ValueKey(view),
+                    builder: (context, now) => TypingText(
+                      view.yoruLine(
+                        YoruLines(context.l, now: now),
+                        context.watch<LibraryController>(),
+                        context.watch<CollectionsController>(),
+                      ),
+                      key: const ValueKey('yoruLine'),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
 
@@ -358,12 +693,15 @@ class _LibraryListState extends State<_LibraryList> {
                   height: _headerHeight,
                   child: NotificationListener<ScrollNotification>(
                     onNotification: _onScroll,
-                    child: switch (widget.view) {
-                      LibraryView.songs => const _SongList(),
-                      LibraryView.albums => const _AlbumList(),
-                      LibraryView.artists => const _ArtistList(),
-                      LibraryView.playlists => const _PlaylistList(),
-                    },
+                    child: FadeTransition(
+                      opacity: seen,
+                      child: switch (view) {
+                        LibraryView.songs => const _SongList(),
+                        LibraryView.albums => const _AlbumList(),
+                        LibraryView.artists => const _ArtistList(),
+                        LibraryView.playlists => const _PlaylistList(),
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -445,37 +783,58 @@ class _RenderSizeReporter extends RenderProxyBox {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+class _ViewTitle extends StatelessWidget {
+  const _ViewTitle({required this.view, this.onSelect});
 
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final LibraryView view;
+  final ValueChanged<LibraryView>? onSelect;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected ? Colors.white30 : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? Colors.white54 : Colors.white70),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontFamily: 'Inter',
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
+    final text = Text(
+      view.label(context.l),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        color: Colors.white,
+        fontFamily: 'Inter',
+        fontSize: 30,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.5,
+      ),
+    );
+    final pick = onSelect;
+    if (pick == null) return text;
+    return RoomyInk(
+      room: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      onTap: () {
+        final box = context.findRenderObject()! as RenderBox;
+        showContextMenu(
+          context,
+          box.localToGlobal(box.size.bottomLeft(Offset.zero)),
+          [
+            for (final v in LibraryView.values)
+              MenuAction(
+                v.label(context.l),
+                v == view ? Icons.check_rounded : v.icon,
+                () => pick(v),
+              ),
+          ],
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: text),
+            const SizedBox(width: 2),
+            const Icon(
+              Icons.expand_more_rounded,
+              color: Colors.white70,
+              size: 26,
+            ),
+          ],
         ),
       ),
     );
@@ -498,8 +857,8 @@ class _SongList extends StatelessWidget {
     if (songs.isEmpty) {
       return _EmptyState(
         context.select<LibraryController, bool>((l) => l.isScanning)
-            ? 'Scanning your music...'
-            : 'No songs yet',
+            ? context.l.scanningMusic
+            : context.l.noSongsYet,
       );
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -527,7 +886,7 @@ class _SongList extends StatelessWidget {
             actions: (context) => songActions(context, s),
             child: MediaRow(
               title: s.title,
-              subtitle: artistOrUnknown(s.artist),
+              subtitle: artistOrUnknown(s.artist, context.l),
               coverKey: s.coverKey,
               trailing: formatDuration(s.durationMs),
               active: s.id == currentId,
@@ -548,6 +907,25 @@ class _SongList extends StatelessWidget {
 class _AlbumList extends StatelessWidget {
   const _AlbumList();
 
+  static List<Album> sorted(List<Album> albums, _AlbumSort sort) {
+    final list = List.of(albums);
+    String low(String s) => s.toLowerCase();
+    switch (sort) {
+      case _AlbumSort.name:
+        break;
+      case _AlbumSort.artist:
+        list.sort((a, b) {
+          final c = low(a.artist).compareTo(low(b.artist));
+          return c != 0 ? c : (a.year ?? 0).compareTo(b.year ?? 0);
+        });
+      case _AlbumSort.year:
+        list.sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0));
+      case _AlbumSort.added:
+        list.sort((a, b) => _addedOf(b).compareTo(_addedOf(a)));
+    }
+    return list;
+  }
+
   @override
   Widget build(BuildContext context) {
     final albums = context.select<LibraryController, List<Album>>(
@@ -556,26 +934,22 @@ class _AlbumList extends StatelessWidget {
     if (albums.isEmpty) {
       return _EmptyState(
         context.select<LibraryController, bool>((l) => l.isScanning)
-            ? 'Scanning your music...'
-            : 'No album yet',
+            ? context.l.scanningMusic
+            : context.l.noAlbumYet,
       );
     }
-    return FastScrollList(
-      padding: _listPadding(context),
-      itemCount: albums.length,
-      prototypeItem: MediaRow.prototype,
-      labelOf: (i) => albums[i].title,
-      itemBuilder: (context, i) {
-        final a = albums[i];
-        return MenuTarget(
-          actions: (context) =>
-              songsActions(context, [for (final s in a.songs) s.id]),
-          child: MediaRow(
-            title: a.title,
-            subtitle: artistOrUnknown(a.artist),
-            coverKey: a.coverKey,
-            onTap: () => AlbumPage.open(context, a),
-          ),
+    return ValueListenableBuilder(
+      valueListenable: _Sorts.albums,
+      builder: (context, sort, _) {
+        final list = sorted(albums, sort);
+        return _CardRows(
+          count: list.length,
+          labelOf: (i) => switch (sort) {
+            _AlbumSort.artist => list[i].artist,
+            _AlbumSort.year => '${list[i].year ?? ''}',
+            _ => list[i].title,
+          },
+          cardOf: (context, i, size) => _AlbumCard(album: list[i], size: size),
         );
       },
     );
@@ -593,8 +967,8 @@ class _ArtistList extends StatelessWidget {
     if (artists.isEmpty) {
       return _EmptyState(
         context.select<LibraryController, bool>((l) => l.isScanning)
-            ? 'Scanning your music...'
-            : 'No artist yet',
+            ? context.l.scanningMusic
+            : context.l.noArtistYet,
       );
     }
     return FastScrollList(
@@ -609,7 +983,7 @@ class _ArtistList extends StatelessWidget {
               songsActions(context, [for (final s in a.songs) s.id]),
           child: MediaRow(
             title: a.name,
-            subtitle: joinNatural(a.genres),
+            subtitle: joinNatural(a.genres, context.l),
             coverKey: a.coverKey,
             circle: true,
             onTap: () => ArtistPage.open(context, a),
@@ -623,48 +997,71 @@ class _ArtistList extends StatelessWidget {
 class _PlaylistList extends StatelessWidget {
   const _PlaylistList();
 
+  static List<Playlist> sorted(List<Playlist> playlists, _PlaylistSort sort) {
+    final list = List.of(playlists);
+    switch (sort) {
+      case _PlaylistSort.yours:
+        break;
+      case _PlaylistSort.name:
+        list.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
+      case _PlaylistSort.updated:
+        list.sort((a, b) => b.updatedMs.compareTo(a.updatedMs));
+    }
+    return list;
+  }
+
   @override
   Widget build(BuildContext context) {
     final collections = context.watch<CollectionsController>();
     final lib = context.watch<LibraryController>();
     final favourites = lib.songsByIds(collections.favouriteIds);
-    final playlists = collections.playlists;
 
-    return ListView(
-      padding: _listPadding(context),
-      children: [
-        MediaRow(
-          title: 'Favourites',
-          subtitle: '${favourites.length} songs',
-          coverKey: coverOf(favourites),
-          onTap: () => FavouritesPage.open(context),
-        ),
-        MediaRow(
-          title: 'New playlist',
-          subtitle: 'Give your mood a name',
-          onTap: () async {
-            final name = await askPlaylistName(context);
-            if (name == null || name.trim().isEmpty) return;
-            final p = await collections.createPlaylist(name);
-            if (context.mounted) await PlaylistPage.open(context, p.id);
-          },
-        ),
-        for (final p in playlists)
-          Builder(
-            builder: (context) {
-              final songs = lib.songsByIds(p.songIds);
-              return MenuTarget(
-                actions: (context) => playlistActions(context, p),
-                child: MediaRow(
-                  title: p.name,
-                  subtitle: songs.isEmpty ? 'Empty' : artistsSummary(songs),
-                  coverKey: playlistCoverOf(context, p.id, songs),
-                  onTap: () => PlaylistPage.open(context, p.id),
-                ),
+    return ValueListenableBuilder(
+      valueListenable: _Sorts.playlists,
+      builder: (context, sort, _) {
+        final playlists = sorted(collections.playlists, sort);
+        return _CardRows(
+          count: playlists.length + 2,
+          labelOf: (i) =>
+              i == 0 || i > playlists.length ? '' : playlists[i - 1].name,
+          cardOf: (context, i, size) {
+            if (i == 0) {
+              return CollectionCard(
+                title: context.l.favourites,
+                subtitle: context.l.songCount(favourites.length),
+                coverKey: coverOf(favourites),
+                size: size,
+                centered: true,
+                onTap: (cover) => FavouritesPage.open(context, cover),
               );
-            },
-          ),
-      ],
+            }
+            if (i > playlists.length) {
+              return NewCollectionCard(
+                label: context.l.newPlaylist,
+                size: size,
+                onTap: () => _newPlaylist(context),
+              );
+            }
+            final p = playlists[i - 1];
+            final songs = lib.songsByIds(p.songIds);
+            return MenuTarget(
+              actions: (context) => playlistActions(context, p),
+              child: CollectionCard(
+                title: p.name,
+                subtitle: songs.isEmpty
+                    ? context.l.empty
+                    : context.l.songCount(songs.length),
+                coverKey: playlistCoverOf(context, p.id, songs),
+                size: size,
+                centered: true,
+                onTap: (cover) => PlaylistPage.open(context, p.id, cover),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

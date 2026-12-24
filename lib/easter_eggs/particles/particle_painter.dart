@@ -119,7 +119,12 @@ class ParticlePainter extends CustomPainter {
             ParticleShape.pill ||
             ParticleShape.plus ||
             ParticleShape.syringe ||
-            ParticleShape.rose:
+            ParticleShape.rose ||
+            ParticleShape.balloon ||
+            ParticleShape.bee ||
+            ParticleShape.hexagon ||
+            ParticleShape.plane ||
+            ParticleShape.magnet:
           canvas
             ..save()
             ..translate(p.x, p.y)

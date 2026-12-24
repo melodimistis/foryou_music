@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:foryou_music/app/theme.dart';
@@ -64,6 +65,43 @@ void main() {
     );
     final ink = tester.widget<InkWell>(find.byType(InkWell));
     expect(ink.borderRadius, TileBleed.radius);
+  });
+
+  testWidgets('a hover leaves room around content that touches the edges', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: RoomyInk(
+              onTap: () {},
+              room: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: const SizedBox(width: 200, height: 40),
+            ),
+          ),
+        ),
+      ),
+    );
+    final box = tester.getSize(find.byType(RoomyInk));
+    expect(box, const Size(200, 40));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.byType(RoomyInk)));
+    await tester.pumpAndSettle();
+    final paper = tester.allRenderObjects.firstWhere(
+      (r) => r.runtimeType.toString() == '_RenderInkFeatures',
+    );
+    expect(
+      paper,
+      paints..rrect(
+        rrect: RRect.fromRectAndRadius(
+          const Rect.fromLTRB(288, 274, 512, 326),
+          const Radius.circular(12),
+        ),
+      ),
+    );
   });
 
   test('the theme rounds every list tile and FAQ tile', () {

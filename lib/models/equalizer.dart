@@ -1,11 +1,7 @@
 enum EqFilterType {
-  peak('Peak'),
-  lowShelf('Low shelf'),
-  highShelf('High shelf');
-
-  const EqFilterType(this.label);
-
-  final String label;
+  peak,
+  lowShelf,
+  highShelf;
 
   static EqFilterType named(String? name) => EqFilterType.values.firstWhere(
     (t) => t.name == name,

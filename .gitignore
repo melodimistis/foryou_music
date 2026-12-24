@@ -12,9 +12,16 @@
 migrate_working_dir/
 foryou_music_project_documentation.md
 ForYouUI.pdf
+/HomeDS.png
+/HomeDSwithPlayer.png
+/seekbar.png
+/Meie_Script/
+/Young_Serif/
+/yoru_texts.md
 lib/easter_eggs/CLAUDE.md
 .claude/
 assets/easter_eggs/about_you/
+lib/l10n/gen/
 
 *.iml
 *.ipr

@@ -152,8 +152,11 @@ Lyrics parseLyrics(String raw) {
   return Lyrics(plain: plain);
 }
 
+const dualMinPairs = 3;
+const dualShare = 0.6;
+
 List<LyricLine> _mergeSameTime(List<({LyricLine line, int order})> sorted) {
-  final merged = <LyricLine>[];
+  final groups = <List<LyricLine>>[];
   var i = 0;
   while (i < sorted.length) {
     final time = sorted[i].line.time;
@@ -162,23 +165,77 @@ List<LyricLine> _mergeSameTime(List<({LyricLine line, int order})> sorted) {
       group.add(sorted[i].line);
       i++;
     }
-    final texts = group.where((l) => !l.isGap).toList();
-    if (texts.isEmpty) {
-      merged.add(group.first);
-      continue;
-    }
-    final main = texts.first;
-    merged.add(
-      LyricLine(
-        main.time,
-        main.text,
-        words: main.words,
-        extra: [for (final l in texts.skip(1)) l.text],
-        romaji: main.romaji,
-        translation: main.translation,
-        voice: main.voice,
-      ),
-    );
+    groups.add(group);
   }
-  return merged;
+
+  bool pair(List<LyricLine> texts) =>
+      texts.length == 2 &&
+      texts[0].voice == texts[1].voice &&
+      texts[0].translation == null &&
+      _bare(texts[0].text) != _bare(texts[1].text);
+  var spoken = 0;
+  var pairs = 0;
+  for (final g in groups) {
+    final texts = g.where((l) => !l.isGap).toList();
+    if (texts.isEmpty) continue;
+    spoken++;
+    if (pair(texts)) pairs++;
+  }
+  final dual = pairs >= dualMinPairs && pairs >= spoken * dualShare;
+
+  return [
+    for (final g in groups)
+      switch (g.where((l) => !l.isGap).toList()) {
+        [] => g.first,
+        final texts when dual && pair(texts) => texts.first.copyWith(
+          translation: texts[1].text,
+        ),
+        final texts => texts.first.copyWith(
+          extra: [for (final l in texts.skip(1)) l.text],
+        ),
+      },
+  ];
+}
+
+const translationSlack = Duration(milliseconds: 400);
+
+Lyrics attachTranslations(Lyrics main, Map<String, Lyrics> byLanguage) {
+  if (!main.synced || byLanguage.isEmpty) return main;
+  final found = [
+    for (final l in main.lines) <String, String>{...l.translations},
+  ];
+  for (final MapEntry(key: language, value: other) in byLanguage.entries) {
+    for (final t in other.lines) {
+      if (t.isGap) continue;
+      final at = _nearest(main.lines, t.time);
+      if (at == null) continue;
+      final line = main.lines[at];
+      if (line.isGap || _bare(line.text) == _bare(t.text)) continue;
+      found[at].putIfAbsent(language, () => t.text);
+    }
+  }
+  return Lyrics(
+    lines: List.unmodifiable([
+      for (final (i, l) in main.lines.indexed)
+        found[i].isEmpty
+            ? l
+            : l.copyWith(translations: Map.unmodifiable(found[i])),
+    ]),
+    plain: main.plain,
+  );
+}
+
+int? _nearest(List<LyricLine> lines, Duration time) {
+  int? best;
+  var gap = translationSlack;
+  final from = Lyrics(lines: lines).indexAt(time);
+  for (final i in [from, from + 1]) {
+    if (i < 0 || i >= lines.length) continue;
+    final d = (lines[i].time - time).abs();
+    if (d <= gap) {
+      gap = d;
+      best = i;
+    }
+  }
+  return best;
 }

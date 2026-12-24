@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../app/layout.dart';
 import '../app/motion.dart';
 import '../app/theme.dart';
 import '../providers/library_controller.dart';
@@ -12,10 +13,12 @@ import '../providers/yoru_controller.dart';
 import '../providers/yoru_messages_controller.dart';
 import '../services/yoru_messages/yoru_messenger.dart';
 import '../widgets/add_folder_flow.dart';
+import '../widgets/promise.dart';
 import '../widgets/rounded_ink.dart';
 import '../widgets/yoru_avatar.dart';
 import 'legal_information.dart';
 import 'main_wrapper.dart';
+import '../l10n/l10n.dart';
 
 enum OnboardingStep { intro, promise, music, yoru }
 
@@ -98,7 +101,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       OnboardingStep.promise => _StepFrame(
         position: _index - 1,
         count: dots,
-        primary: 'Continue',
+        primary: context.l.continueLabel,
         onPrimary: _next,
         children: const [_Promise()],
       ),
@@ -112,7 +115,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
       OnboardingStep.yoru => _StepFrame(
         position: _index - 1,
         count: dots,
-        primary: 'Start listening',
+        primary: context.l.startListening,
         onPrimary: _next,
         children: const [_YoruStep()],
       ),
@@ -151,8 +154,6 @@ class IntroLogo extends StatefulWidget {
   const IntroLogo({super.key, required this.onStart});
 
   static const duration = Duration(milliseconds: 2800);
-  static const tagline = 'A music player for the music you already own.';
-  static const motto = 'For You, By You and All Yours!';
 
   final VoidCallback onStart;
 
@@ -205,6 +206,7 @@ class _IntroLogoState extends State<IntroLogo>
 
   @override
   Widget build(BuildContext context) {
+    final mini = AppLayout.on(context) == AppLayout.mini;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _skip,
@@ -221,72 +223,101 @@ class _IntroLogoState extends State<IntroLogo>
             fit: StackFit.expand,
             children: [
               Align(
-                alignment: Alignment(0, -0.08 - 0.30 * rise),
+                alignment: mini
+                    ? Alignment(-0.66 * rise, 0)
+                    : Alignment(0, -0.08 - 0.30 * rise),
                 child: _logo(size, appear, sweep),
               ),
-              Align(
-                alignment: const Alignment(0, 0.30),
-                child: Opacity(
-                  opacity: words,
-                  child: Transform.translate(
-                    offset: Offset(0, 16 * (1 - words)),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            IntroLogo.tagline,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontFamily: 'Inter',
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              height: 1.35,
-                            ),
-                          ),
-                          SizedBox(height: 10),
-                          Text(
-                            IntroLogo.motto,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white54,
-                              fontFamily: 'Inter',
-                              fontSize: 14,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
+              if (mini)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FractionallySizedBox(
+                    widthFactor: 0.58,
+                    child: Center(
+                      child: SizedBox(
+                        width: 320,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _words(words, side: 0),
+                            const SizedBox(height: 28),
+                            _start(button),
+                          ],
+                        ),
                       ),
                     ),
                   ),
+                )
+              else ...[
+                Align(
+                  alignment: const Alignment(0, 0.30),
+                  child: _words(words),
                 ),
-              ),
-              Positioned(
-                left: 24,
-                right: 24,
-                bottom: 76,
-                child: IgnorePointer(
-                  ignoring: button < 0.5,
-                  child: Opacity(
-                    opacity: button,
-                    child: Transform.translate(
-                      offset: Offset(0, 12 * (1 - button)),
-                      child: _PrimaryButton(
-                        label: 'Get started',
-                        onPressed: widget.onStart,
-                      ),
-                    ),
-                  ),
+                Positioned(
+                  left: 24,
+                  right: 24,
+                  bottom: 76,
+                  child: _start(button),
                 ),
-              ),
+              ],
             ],
           );
         },
       ),
     );
   }
+
+  Widget _words(double seen, {double side = 32}) => Opacity(
+    opacity: seen,
+    child: Transform.translate(
+      offset: Offset(0, 16 * (1 - seen)),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: side),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              context.l.tagline,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontFamily: 'Inter',
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              context.l.motto,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white54,
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _start(double seen) => IgnorePointer(
+    ignoring: seen < 0.5,
+    child: Opacity(
+      opacity: seen,
+      child: Transform.translate(
+        offset: Offset(0, 12 * (1 - seen)),
+        child: _PrimaryButton(
+          label: context.l.getStarted,
+          onPressed: widget.onStart,
+        ),
+      ),
+    ),
+  );
 
   Widget _logo(double size, double appear, double sweep) {
     final edge = -0.25 + 1.5 * sweep;
@@ -376,45 +407,60 @@ class _StepFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mini = AppLayout.on(context) == AppLayout.mini;
+    final dots = _Dots(position: position, count: count);
+    final next = _PrimaryButton(label: primary, onPressed: onPrimary);
+    final other = secondary == null
+        ? null
+        : TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.white70,
+              shape: const StadiumBorder(),
+              textStyle: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onPressed: onSecondary,
+            child: Text(secondary!),
+          );
     return Column(
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+            padding: EdgeInsets.fromLTRB(24, mini ? 20 : 48, 24, 24),
             children: children,
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Dots(position: position, count: count),
-              const SizedBox(height: 20),
-              _PrimaryButton(label: primary, onPressed: onPrimary),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 44,
-                child: secondary == null
-                    ? null
-                    : TextButton(
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.white70,
-                          shape: const StadiumBorder(),
-                          textStyle: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        onPressed: onSecondary,
-                        child: Text(secondary!),
-                      ),
-              ),
-            ],
+        if (mini)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            child: Row(
+              children: [
+                dots,
+                const Spacer(),
+                ?other,
+                const SizedBox(width: 8),
+                SizedBox(width: 240, child: next),
+              ],
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                dots,
+                const SizedBox(height: 20),
+                next,
+                const SizedBox(height: 8),
+                SizedBox(height: 44, child: other),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -463,51 +509,9 @@ const _lead = TextStyle(
   height: 1.45,
 );
 
-const _rowTitle = TextStyle(
-  color: Colors.white,
-  fontFamily: 'Inter',
-  fontSize: 15,
-  fontWeight: FontWeight.w600,
-);
+const _rowTitle = PromiseText.title;
 
-const _rowBody = TextStyle(
-  color: Colors.white54,
-  fontFamily: 'Inter',
-  fontSize: 13,
-  height: 1.4,
-);
-
-class _PromiseRow extends StatelessWidget {
-  const _PromiseRow(this.icon, this.title, this.body);
-
-  final IconData icon;
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: Colors.white, size: 22),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: _rowTitle),
-                const SizedBox(height: 3),
-                Text(body, style: _rowBody),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+const _rowBody = PromiseText.body;
 
 class _Promise extends StatelessWidget {
   const _Promise();
@@ -520,9 +524,9 @@ class _Promise extends StatelessWidget {
         backgroundColor: AppColors.background,
         appBar: AppBar(
           backgroundColor: AppColors.background,
-          title: const Text(
-            'Legal',
-            style: TextStyle(
+          title: Text(
+            context.l.navLegal,
+            style: const TextStyle(
               color: Colors.white,
               fontFamily: 'Inter',
               fontWeight: FontWeight.w800,
@@ -540,48 +544,17 @@ class _Promise extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Our promise to you', style: _title),
+        Text(context.l.ourPromise, style: _title),
         const SizedBox(height: 12),
-        const Text(
-          'ForYou Music is made for the songs you already have. Here is '
-          'what that means for you.',
-          style: _lead,
-        ),
+        Text(context.l.promiseIntro, style: _lead),
         const SizedBox(height: 32),
-        const _PromiseRow(
-          Icons.person_off_outlined,
-          'No account, no ads',
-          'Open the app and play. There is nothing to sign up for.',
-        ),
-        const _PromiseRow(
-          Icons.smartphone_rounded,
-          'Everything stays on this device',
-          'Your music, favourites, playlists and listening history never '
-              'leave it.',
-        ),
-        const _PromiseRow(
-          Icons.lock_outline_rounded,
-          'Your files stay untouched',
-          'ForYou Music only reads your songs. It never changes or deletes '
-              'them.',
-        ),
-        const _PromiseRow(
-          Icons.visibility_off_outlined,
-          'Nothing is tracked',
-          'No analytics and no usage data. Nothing about you is sent '
-              'anywhere.',
-        ),
+        const PromiseList(),
         const SizedBox(height: 4),
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Check for updates', style: _rowTitle),
-            subtitle: const Text(
-              'Once a day, ForYou Music asks GitHub whether a new version is '
-              'out. This is its only connection to the internet. You can '
-              'change it later in Settings > General.',
-              style: _rowBody,
-            ),
+            title: Text(context.l.checkUpdatesTitle, style: _rowTitle),
+            subtitle: Text(context.l.onboardUpdatesBody, style: _rowBody),
             value: settings.autoUpdate,
             onChanged: settings.setAutoUpdate,
           ),
@@ -595,9 +568,9 @@ class _Promise extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               onPressed: () => _openLegal(context),
-              child: const Text(
-                'Read the full statement',
-                style: TextStyle(
+              child: Text(
+                context.l.readFullStatement,
+                style: const TextStyle(
                   fontFamily: 'Inter',
                   fontWeight: FontWeight.w600,
                   decoration: TextDecoration.underline,
@@ -650,29 +623,22 @@ class _MusicStepState extends State<_MusicStep> {
     final sources = library.sources;
     final has = sources.isNotEmpty;
     final busy = _adding || library.isScanning;
+    final l = context.l;
     return _StepFrame(
       position: widget.position,
       count: widget.count,
       primary: has
-          ? (widget.last ? 'Start listening' : 'Continue')
-          : 'Add music folder',
+          ? (widget.last ? l.startListening : l.continueLabel)
+          : l.addMusicFolder,
       onPrimary: has ? widget.onNext : _add,
-      secondary: has ? 'Add another folder' : 'Later',
+      secondary: has ? l.addAnotherFolder : l.later,
       onSecondary: has ? _add : widget.onNext,
       children: [
-        const Text('Bring your music', style: _title),
+        Text(l.bringYourMusic, style: _title),
         const SizedBox(height: 12),
-        const Text(
-          'Pick the folder that holds your songs. Folders inside it are '
-          'included too, so pick the outer one.',
-          style: _lead,
-        ),
+        Text(l.bringMusicBody, style: _lead),
         const SizedBox(height: 12),
-        const Text(
-          'Music on Google Drive or another cloud needs to be downloaded to '
-          'this device first.',
-          style: _rowBody,
-        ),
+        Text(l.bringMusicCloud, style: _rowBody),
         const SizedBox(height: 28),
         for (final s in sources)
           Padding(
@@ -692,7 +658,10 @@ class _MusicStepState extends State<_MusicStep> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 2),
-                      Text(_count(library.songCountOf(s.id)), style: _rowBody),
+                      Text(
+                        l.songCount(library.songCountOf(s.id)),
+                        style: _rowBody,
+                      ),
                     ],
                   ),
                 ),
@@ -700,9 +669,9 @@ class _MusicStepState extends State<_MusicStep> {
             ),
           ),
         if (busy)
-          const Row(
+          Row(
             children: [
-              SizedBox(
+              const SizedBox(
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(
@@ -710,20 +679,14 @@ class _MusicStepState extends State<_MusicStep> {
                   color: Colors.white,
                 ),
               ),
-              SizedBox(width: 14),
-              Text('Looking for songs...', style: _rowBody),
+              const SizedBox(width: 14),
+              Text(l.lookingForSongs, style: _rowBody),
             ],
           ),
-        if (!has && !busy)
-          const Text(
-            'No folder yet. You can also add one later in Settings > Storage.',
-            style: _rowBody,
-          ),
+        if (!has && !busy) Text(l.onboardNoFolder, style: _rowBody),
       ],
     );
   }
-
-  static String _count(int n) => '$n ${n == 1 ? 'song' : 'songs'}';
 }
 
 class _YoruStep extends StatelessWidget {
@@ -738,23 +701,15 @@ class _YoruStep extends StatelessWidget {
       children: [
         const YoruAvatar(size: 72),
         const SizedBox(height: 24),
-        const Text('Meet Yoru', style: _title),
+        Text(context.l.meetYoru, style: _title),
         const SizedBox(height: 12),
-        const Text(
-          'Yoru is a small companion that greets you and listens along. Now '
-          'and then it sends a short message about your own music, like a '
-          'song you haven\'t heard in a while.',
-          style: _lead,
-        ),
+        Text(context.l.meetYoruBody, style: _lead),
         const SizedBox(height: 24),
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Yoru', style: _rowTitle),
-            subtitle: const Text(
-              'Greets you when the app opens.',
-              style: _rowBody,
-            ),
+            title: Text(context.l.yoru, style: _rowTitle),
+            subtitle: Text(context.l.yoruGreets, style: _rowBody),
             value: yoru.enabled,
             onChanged: yoru.setEnabled,
           ),
@@ -762,12 +717,11 @@ class _YoruStep extends StatelessWidget {
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Messages from Yoru', style: _rowTitle),
+            title: Text(context.l.yoruMessagesTitle, style: _rowTitle),
             subtitle: Text(
               yoru.enabled
-                  ? 'One to three a day. Written on your phone, never sent '
-                        'anywhere. Android will ask to allow notifications.'
-                  : 'Turn on Yoru to get messages.',
+                  ? context.l.onboardMessagesBody
+                  : context.l.yoruMessagesOff,
               style: _rowBody,
             ),
             value: yoru.enabled && settings.yoruMessages,

@@ -36,6 +36,18 @@ class EggShow {
 
   LyricStylePiece? get lyricStyle => _first<LyricStylePiece>();
 
+  LyricStylePiece? lyricStyleAt(Duration at) {
+    LyricStylePiece? first;
+    for (final p in pieces) {
+      if (p is! LyricStylePiece) continue;
+      first ??= p;
+      if (p.covers(at)) return p;
+    }
+    return first;
+  }
+
+  PhoneCallPiece? get phone => _first<PhoneCallPiece>();
+
   RetroPiece? get retro => _first<RetroPiece>();
 
   PulsePiece? get pulse => _first<PulsePiece>();

@@ -1,11 +1,15 @@
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive.dart';
 
 import '../models/normalization.dart';
 import '../services/haptics.dart';
 import '../services/song_filter.dart';
+import '../l10n/l10n.dart';
+import '../desktop_windows/window_prefs.dart';
 
-class SettingsController extends ChangeNotifier {
+class SettingsController extends ChangeNotifier implements WindowPrefs {
   SettingsController._(this._box);
 
   static const boxName = 'settings';
@@ -28,7 +32,22 @@ class SettingsController extends ChangeNotifier {
   static const _tipsKey = 'tipsSeen';
   static const _lyricsTranslationKey = 'lyricsTranslation';
   static const _lyricsRomajiKey = 'lyricsRomaji';
+  static const _lyricsTranslationLanguageKey = 'lyricsTranslationLanguage';
+  static const _languageKey = 'language';
+  static const _recentSearchesKey = 'recentSearches';
+  static const _playerPanelKey = 'playerPanel';
+  static const _playerPanelWidthKey = 'playerPanelWidth';
+  static const _playerPanelMaxKey = 'playerPanelMax';
+  static const _systemFrameKey = 'systemFrame';
+  static const _playerDetachedKey = 'playerDetached';
+  static const _playerOnTopKey = 'playerOnTop';
+  static const _playerWindowSizeKey = 'playerWindowSize';
+  static const _playerWindowPositionKey = 'playerWindowPosition';
+  static const _roomNameKey = 'roomName';
+  static const _roomTrimKey = 'roomTrimMs';
+  static const recentSearchLimit = 10;
   static const maxCrossfade = 12;
+  static const maxRoomTrim = 400;
   static const hideShortChoices = [0, 15, 30, 60];
 
   final Box _box;
@@ -36,6 +55,7 @@ class SettingsController extends ChangeNotifier {
   static Future<SettingsController> open() async {
     final settings = SettingsController._(await Hive.openBox(boxName));
     Haptics.enabled = settings.haptics;
+    Language.current = Language.wordsFor(settings.language);
     return settings;
   }
 
@@ -159,11 +179,148 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  String? get lyricsTranslationLanguage =>
+      _box.get(_lyricsTranslationLanguageKey) as String?;
+
+  Future<void> setLyricsTranslationLanguage(String language) async {
+    await _box.put(_lyricsTranslationLanguageKey, language);
+    await _box.put(_lyricsTranslationKey, true);
+    notifyListeners();
+  }
+
   bool get lyricsRomaji =>
       _box.get(_lyricsRomajiKey, defaultValue: false) as bool;
 
   Future<void> setLyricsRomaji(bool value) async {
     await _box.put(_lyricsRomajiKey, value);
+    notifyListeners();
+  }
+
+  String get language =>
+      _box.get(_languageKey, defaultValue: 'system') as String;
+
+  Future<void> setLanguage(String code) async {
+    await _box.put(_languageKey, code);
+    Language.current = Language.wordsFor(code);
+    notifyListeners();
+  }
+
+  bool get playerPanel =>
+      _box.get(_playerPanelKey, defaultValue: false) as bool;
+
+  double? get playerPanelWidth =>
+      (_box.get(_playerPanelWidthKey) as num?)?.toDouble();
+
+  bool get playerPanelMax =>
+      _box.get(_playerPanelMaxKey, defaultValue: false) as bool;
+
+  Future<void> setPlayerPanel({
+    required bool open,
+    required double? width,
+    required bool max,
+  }) async {
+    await _box.putAll({
+      _playerPanelKey: open,
+      _playerPanelWidthKey: ?width,
+      _playerPanelMaxKey: max,
+    });
+  }
+
+  @override
+  bool get systemFrame =>
+      _box.get(_systemFrameKey, defaultValue: false) as bool;
+
+  Future<void> setSystemFrame(bool value) async {
+    await _box.put(_systemFrameKey, value);
+    notifyListeners();
+  }
+
+  @override
+  bool get playerDetached =>
+      _box.get(_playerDetachedKey, defaultValue: false) as bool;
+
+  @override
+  bool get playerOnTop =>
+      _box.get(_playerOnTopKey, defaultValue: false) as bool;
+
+  @override
+  Size? get playerWindowSize {
+    final v = _box.get(_playerWindowSizeKey) as List?;
+    if (v == null || v.length != 2) return null;
+    return Size((v[0] as num).toDouble(), (v[1] as num).toDouble());
+  }
+
+  @override
+  Offset? get playerWindowPosition {
+    final v = _box.get(_playerWindowPositionKey) as List?;
+    if (v == null || v.length != 2) return null;
+    return Offset((v[0] as num).toDouble(), (v[1] as num).toDouble());
+  }
+
+  @override
+  Future<void> setPlayerWindow({
+    bool? detached,
+    bool? onTop,
+    Size? size,
+    Offset? position,
+  }) async {
+    await _box.putAll({
+      _playerDetachedKey: ?detached,
+      _playerOnTopKey: ?onTop,
+      if (size != null) _playerWindowSizeKey: [size.width, size.height],
+      if (position != null)
+        _playerWindowPositionKey: [position.dx, position.dy],
+    });
+    if (onTop != null) notifyListeners();
+  }
+
+  String? get roomName => _box.get(_roomNameKey) as String?;
+
+  Future<void> setRoomName(String? name) async {
+    final clean = name?.trim() ?? '';
+    clean.isEmpty
+        ? await _box.delete(_roomNameKey)
+        : await _box.put(_roomNameKey, clean);
+    notifyListeners();
+  }
+
+  int get roomTrim => (_box.get(_roomTrimKey, defaultValue: 0) as int).clamp(
+    -maxRoomTrim,
+    maxRoomTrim,
+  );
+
+  Future<void> setRoomTrim(int ms) async {
+    await _box.put(_roomTrimKey, ms.clamp(-maxRoomTrim, maxRoomTrim));
+    notifyListeners();
+  }
+
+  List<String> get recentSearches => List.unmodifiable(
+    (_box.get(_recentSearchesKey, defaultValue: const <String>[]) as List)
+        .cast<String>(),
+  );
+
+  Future<void> rememberSearch(String key) async {
+    await _box.put(
+      _recentSearchesKey,
+      [
+        key,
+        for (final k in recentSearches)
+          if (k != key) k,
+      ].take(recentSearchLimit).toList(),
+    );
+    notifyListeners();
+  }
+
+  Future<void> forgetSearch(String key) async {
+    await _box.put(_recentSearchesKey, [
+      for (final k in recentSearches)
+        if (k != key) k,
+    ]);
+    notifyListeners();
+  }
+
+  Future<void> clearSearches() async {
+    await _box.delete(_recentSearchesKey);
     notifyListeners();
   }
 

@@ -4,10 +4,14 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide RepeatMode;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../app/format.dart';
+import '../app/layout.dart';
 import '../app/motion.dart';
 import '../app/theme.dart';
 import '../models/lyrics.dart';
@@ -19,120 +23,395 @@ import '../providers/settings_controller.dart';
 import '../providers/yoru_controller.dart';
 import '../services/audio_output.dart';
 import '../services/covers/blurred_cover.dart';
+import '../easter_eggs/phone.dart';
 import '../easter_eggs/egg_entry.dart';
 import '../easter_eggs/lyric_effects.dart';
-import '../easter_eggs/memories.dart';
 import '../easter_eggs/player_effects.dart';
 import '../easter_eggs/ambient/pulse.dart';
 import '../easter_eggs/stickers.dart';
 import '../services/metadata/audio_quality.dart';
 import '../services/lyrics/lyrics_service.dart';
+import '../widgets/app_glass.dart';
 import '../widgets/context_menu.dart';
+import '../widgets/bottom_navbar.dart';
 import '../widgets/cover_art.dart';
+import '../widgets/cover_swipe.dart';
+import '../widgets/desktop_shell.dart';
+import '../widgets/glass_popup.dart';
 import '../widgets/menu_actions.dart';
 import '../widgets/note_sheet.dart';
+import '../widgets/player_morph.dart';
+import '../widgets/side_slots.dart';
+import '../widgets/song_credit.dart';
 import '../widgets/tips.dart';
+import 'room.dart';
+import '../l10n/l10n.dart';
 
 class MusicPlayerPage extends StatefulWidget {
-  const MusicPlayerPage({super.key});
+  const MusicPlayerPage({
+    super.key,
+    this.panel = false,
+    this.lyrics,
+    this.onLyrics,
+    this.coverBeside = false,
+    this.queue,
+    this.onQueue,
+    this.maxed = false,
+    this.onMax,
+    this.onCollapse,
+    this.onDetach,
+    this.backdrop = true,
+    this.first = PanelView.cover,
+  });
 
-  static Future<void> open(BuildContext context) =>
-      pushMotion(context, ScreenMotion.player, (_) => const MusicPlayerPage());
+  static const coverBesideLyrics = 860.0;
+
+  final bool panel;
+  final bool? lyrics;
+  final VoidCallback? onLyrics;
+  final bool coverBeside;
+  final bool? queue;
+  final VoidCallback? onQueue;
+  final bool maxed;
+  final VoidCallback? onMax;
+  final VoidCallback? onCollapse;
+  final VoidCallback? onDetach;
+  final bool backdrop;
+  final PanelView first;
+
+  static Future<void> open(
+    BuildContext context, {
+    PanelView view = PanelView.cover,
+  }) async {
+    if (DesktopShell.maybeOf(context) != null) return;
+    await PlayerRoute.open(
+      context,
+      (key) => MusicPlayerPage(key: key, first: view),
+    );
+  }
 
   @override
   State<MusicPlayerPage> createState() => _MusicPlayerPageState();
 }
 
-class _MusicPlayerPageState extends State<MusicPlayerPage>
-    with SingleTickerProviderStateMixin {
-  static const _closeDistance = 140.0;
-  static const _closeVelocity = 900.0;
-  static const _veilBlur = 18.0;
-  static const _veilDim = 0.35;
+class _MusicPlayerPageState extends State<MusicPlayerPage> {
+  static const _paneGap = 32.0;
+  static const _sideWidth = 420.0;
 
-  bool _lyrics = false;
-  double _drag = 0;
-  AnimationController? _snap;
-  double _snapFrom = 0;
-  ModalRoute<Object?>? _route;
-  Animation<double>? _routeCurve;
+  final _stageKey = GlobalKey();
+  final _swiping = ValueNotifier<bool>(false);
+  late bool _lyrics = widget.first == PanelView.lyrics;
+  late bool _queue = widget.first == PanelView.queue;
+  bool _sideways = false;
+  PlayerMorphState? _morph;
 
   @override
   void initState() {
     super.initState();
+    if (widget.panel) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Tip.closePlayer.showOnce(context);
+      if (mounted && _morph == null) _hint();
     });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route != _route) {
-      _route = route;
-      final animation = route?.animation;
-      _routeCurve = animation == null
-          ? null
-          : CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-              reverseCurve: Curves.easeInCubic,
-            );
-    }
+    _sideways = AppLayout.on(context) != AppLayout.phone;
+    if (!_sideways) _queue = false;
+    final morph = PlayerMorph.maybeOf(context);
+    if (morph == _morph) return;
+    _morph?.settled.removeListener(_onSettled);
+    _morph = morph?..settled.addListener(_onSettled);
   }
 
   @override
   void dispose() {
-    _snap?.dispose();
+    _morph?.settled.removeListener(_onSettled);
+    _swiping.dispose();
     super.dispose();
   }
 
-  void _setSeeThrough(bool on) {
-    final route = _route;
-    if (route == null || route.overlayEntries.isEmpty) return;
-    if (!on && route.animation?.status != AnimationStatus.completed) return;
-    final entry = route.overlayEntries.first;
-    final opaque = !on && route.opaque;
-    if (entry.opaque != opaque) entry.opaque = opaque;
+  void _onSettled() {
+    if (_morph?.settled.value ?? false) _hint();
   }
 
-  void _onDragStart(DragStartDetails _) {
-    _snap?.stop();
-    _setSeeThrough(true);
-  }
+  void _hint() =>
+      Tip.closePlayer.showOnce(context) || Tip.swipeCover.showOnce(context);
 
-  void _onDragUpdate(DragUpdateDetails d) {
-    final next = math.max(0.0, _drag + d.delta.dy);
-    if (next != _drag) setState(() => _drag = next);
-  }
+  bool get _showLyrics => widget.lyrics ?? _lyrics;
 
-  void _onDragEnd(DragEndDetails d) {
-    if (_drag > _closeDistance || (d.primaryVelocity ?? 0) > _closeVelocity) {
-      Navigator.of(context).maybePop();
+  bool get _showQueue => widget.queue ?? _queue;
+
+  void _setQueue(bool on) {
+    if (_showQueue == on) return;
+    final onQueue = widget.onQueue;
+    if (onQueue != null) {
+      onQueue();
     } else {
-      _snapBack();
+      setState(() => _queue = on);
     }
   }
 
-  void _snapBack() {
-    if (_drag == 0) {
-      _setSeeThrough(false);
-      return;
+  void _toggleLyrics() {
+    if (_showQueue) {
+      _setQueue(false);
+      if (_showLyrics) return;
     }
-    _snapFrom = _drag;
-    final snap = _snap ??= AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 220),
-    )..addListener(_onSnap);
-    snap.forward(from: 0).whenComplete(() {
-      if (mounted && _drag == 0) _setSeeThrough(false);
-    });
+    final onLyrics = widget.onLyrics;
+    if (onLyrics != null) {
+      onLyrics();
+    } else {
+      setState(() => _lyrics = !_lyrics);
+    }
   }
 
-  void _onSnap() {
-    final t = Curves.easeOutCubic.transform(_snap!.value);
-    setState(() => _drag = _snapFrom * (1 - t));
+  void _toggleQueue() => _setQueue(!_showQueue);
+
+  Widget _stage(Widget stage, {Key? key, bool queue = false}) =>
+      AnimatedSwitcher(
+        key: key,
+        duration: const Duration(milliseconds: 360),
+        reverseDuration: const Duration(milliseconds: 200),
+        switchInCurve: LyricsStage.ease,
+        switchOutCurve: Curves.easeIn,
+        layoutBuilder: (current, previous) =>
+            Stack(fit: StackFit.expand, children: [...previous, ?current]),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 0.025),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: queue
+            ? MorphReveal(
+                key: const ValueKey('queue'),
+                child: QueueList(inset: 16, onPicked: () => _setQueue(false)),
+              )
+            : stage,
+      );
+
+  Widget _upright(Song song) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: PlayerMotion.side),
+    child: Column(
+      children: [
+        const MorphReveal(child: _Grabber()),
+        Expanded(
+          child: _stage(
+            key: _stageKey,
+            LyricsStage(
+              key: const ValueKey('stage'),
+              beside: false,
+              lyricsOn: _showLyrics,
+              cover: _CoverPanel(song: song, swiping: _swiping),
+              lyrics: (_) => MorphReveal(child: PlayerLyrics(song: song)),
+            ),
+          ),
+        ),
+        MorphReveal(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              const PlayerSeekBar(),
+              const SizedBox(height: 8),
+              const _Controls(),
+              const SizedBox(height: 16),
+              _BottomRow(
+                song: song,
+                lyricsOn: _showLyrics,
+                onLyrics: _toggleLyrics,
+              ),
+              _YoruCaption(lyricsOn: _showLyrics),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _lying(Song song) {
+    final queue = _showQueue;
+    final lyrics = _showLyrics && !queue;
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PlayerMotion.side,
+            12,
+            PlayerMotion.side,
+            8,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _stage(
+                  key: _stageKey,
+                  queue: queue,
+                  LyricsStage(
+                    key: const ValueKey('stage'),
+                    beside: false,
+                    lyricsOn: lyrics,
+                    cover: _CoverPanel(
+                      song: song,
+                      title: false,
+                      swiping: _swiping,
+                    ),
+                    lyrics: (_) => MorphReveal(
+                      child: PlayerLyrics(song: song, title: false),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: _paneGap),
+              Expanded(
+                child: MorphReveal(
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: LayoutBuilder(
+                      builder: (context, c) => Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: SizedBox(
+                            width: math.min(c.maxWidth, _sideWidth),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _TitleRow(song: song),
+                                _SongNote(song: song),
+                                const SizedBox(height: 12),
+                                const PlayerSeekBar(),
+                                const SizedBox(height: 4),
+                                const _Controls(),
+                                const SizedBox(height: 8),
+                                _BottomRow(
+                                  song: song,
+                                  lyricsOn: lyrics,
+                                  onLyrics: _toggleLyrics,
+                                  queueOn: queue,
+                                  onQueue: _toggleQueue,
+                                ),
+                                _YoruCaption(lyricsOn: lyrics),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Align(
+          alignment: Alignment.topCenter,
+          child: MorphReveal(child: _Grabber()),
+        ),
+      ],
+    );
+  }
+
+  Widget _panelBody(Song song) {
+    final queue = _showQueue;
+    final lyrics = _showLyrics && !queue;
+    final onCollapse = widget.onCollapse;
+    final onMax = widget.onMax;
+    final onDetach = widget.onDetach;
+    return EggStickerStage(
+      coverShown: true,
+      child: Stack(
+        children: [
+          if (widget.backdrop)
+            Positioned.fill(child: _Backdrop(coverKey: song.coverKey)),
+          SafeArea(
+            left: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                onCollapse == null ? 24 : 8,
+                24,
+                0,
+              ),
+              child: Column(
+                children: [
+                  if (onCollapse != null)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (onDetach != null)
+                          IconButton(
+                            tooltip: context.l.detachPlayer,
+                            icon: const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 20,
+                              color: Colors.white70,
+                            ),
+                            onPressed: onDetach,
+                          ),
+                        if (onMax != null)
+                          IconButton(
+                            tooltip: widget.maxed
+                                ? context.l.restore
+                                : context.l.maximize,
+                            icon: Icon(
+                              widget.maxed
+                                  ? Icons.close_fullscreen_rounded
+                                  : Icons.open_in_full_rounded,
+                              size: 20,
+                              color: Colors.white70,
+                            ),
+                            onPressed: onMax,
+                          ),
+                        IconButton(
+                          tooltip: context.l.backToBar,
+                          icon: const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: Colors.white70,
+                          ),
+                          onPressed: onCollapse,
+                        ),
+                      ],
+                    ),
+                  Expanded(
+                    child: _stage(
+                      queue: queue,
+                      LyricsStage(
+                        key: const ValueKey('stage'),
+                        beside: widget.coverBeside,
+                        lyricsOn: lyrics,
+                        cover: _CoverPanel(song: song, steady: true),
+                        lyrics: (title) =>
+                            PlayerLyrics(song: song, title: title),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const PlayerSeekBar(),
+                  const SizedBox(height: 8),
+                  const _Controls(),
+                  const SizedBox(height: 16),
+                  _BottomRow(
+                    song: song,
+                    lyricsOn: lyrics,
+                    onLyrics: _toggleLyrics,
+                    queueOn: queue,
+                    onQueue: _toggleQueue,
+                  ),
+                  _YoruCaption(lyricsOn: lyrics),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -140,96 +419,740 @@ class _MusicPlayerPageState extends State<MusicPlayerPage>
     final song = context
         .select<PlayerController, (Song?, int)>((p) => (p.current, p.revision))
         .$1;
-    final height = MediaQuery.sizeOf(context).height;
+    if (widget.panel) {
+      return Material(
+        color: widget.backdrop ? AppColors.background : Colors.transparent,
+        child: song == null
+            ? const _NothingPlaying()
+            : RepaintBoundary(child: _panelBody(song)),
+      );
+    }
 
-    final Widget content = song == null
-        ? const ColoredBox(
-            color: AppColors.background,
-            child: _NothingPlaying(),
-          )
-        : EggStickerStage(
-            coverShown: !_lyrics,
-            child: Stack(
-              children: [
-                Positioned.fill(child: _Backdrop(coverKey: song.coverKey)),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 28),
-                    child: Column(
-                      children: [
-                        const _Grabber(),
-                        Expanded(
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 320),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeInCubic,
-                            child: _lyrics
-                                ? _LyricsPanel(
-                                    key: const ValueKey('lyrics'),
-                                    song: song,
-                                  )
-                                : _CoverPanel(
-                                    key: const ValueKey('cover'),
-                                    song: song,
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const _SeekBar(),
-                        const SizedBox(height: 8),
-                        const _Controls(),
-                        const SizedBox(height: 16),
-                        _BottomRow(
-                          song: song,
-                          lyricsOn: _lyrics,
-                          onLyrics: () => setState(() => _lyrics = !_lyrics),
-                        ),
-                        _YoruCaption(lyricsOn: _lyrics),
-                        const SizedBox(height: 12),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-
-    final routeCurve = _routeCurve ?? kAlwaysCompleteAnimation;
+    final settled = _morph?.settled;
+    final coverOn = !_showLyrics && !_showQueue;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onVerticalDragStart: _onDragStart,
-        onVerticalDragUpdate: _onDragUpdate,
-        onVerticalDragEnd: _onDragEnd,
-        onVerticalDragCancel: _snapBack,
-        child: AnimatedBuilder(
-          animation: routeCurve,
-          child: RepaintBoundary(child: content),
-          builder: (context, child) {
-            final offset = (1 - routeCurve.value) * height + _drag;
-            final strength = (1 - offset / height).clamp(0.0, 1.0);
-            final moving = offset > 0;
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                if (moving && strength > 0)
-                  BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: _veilBlur * strength,
-                      sigmaY: _veilBlur * strength,
-                    ),
-                    child: ColoredBox(
-                      color: Colors.black.withValues(
-                        alpha: _veilDim * strength,
+      body: SizedBox.expand(
+        child: song == null
+            ? const ColoredBox(
+                color: AppColors.background,
+                child: _NothingPlaying(),
+              )
+            : ListenableBuilder(
+                listenable: Listenable.merge([_swiping, settled]),
+                builder: (context, content) => EggStickerStage(
+                  coverShown:
+                      coverOn && !_swiping.value && (settled?.value ?? true),
+                  child: content!,
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        child: _Backdrop(coverKey: song.coverKey, soft: true),
                       ),
                     ),
+                    Positioned.fill(
+                      child: MorphGround(
+                        coverLeaves: coverOn && EggPhone.of(context) == null,
+                      ),
+                    ),
+                    SafeArea(child: _sideways ? _lying(song) : _upright(song)),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class PanelStretch extends InheritedWidget {
+  const PanelStretch({
+    super.key,
+    this.pending = 0,
+    this.least = 0,
+    this.most = 0,
+    required super.child,
+  });
+
+  final double pending;
+  final double least;
+  final double most;
+
+  static PanelStretch? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PanelStretch>();
+
+  static double coverSize(BuildContext context, double width, double height) {
+    final stretch = maybeOf(context);
+    final least = stretch?.least ?? 0;
+    final most = stretch?.most ?? 0;
+    if (most <= least) return math.min(width, height);
+    final size = lerpDouble(
+      math.min(width + least, height),
+      math.min(width + most, height),
+      (-least / (most - least)).clamp(0.0, 1.0),
+    )!;
+    return math.min(size, width);
+  }
+
+  @override
+  bool updateShouldNotify(PanelStretch old) =>
+      pending != old.pending || least != old.least || most != old.most;
+}
+
+class LyricsStage extends StatefulWidget {
+  const LyricsStage({
+    super.key,
+    required this.beside,
+    required this.cover,
+    required this.lyrics,
+    this.lyricsOn = true,
+  });
+
+  static const duration = Duration(milliseconds: 520);
+  static const toggle = Duration(milliseconds: 480);
+  static const back = 0.85;
+  static const gap = 28.0;
+  static const swap = 0.3;
+  static const ease = Cubic(0.22, 1, 0.36, 1);
+  static const glide = Cubic(0.3, 0.15, 0.2, 1);
+
+  static double coverWidth(double w) => (w - gap) * 5 / 11;
+
+  final bool beside;
+  final bool lyricsOn;
+  final Widget cover;
+  final Widget Function(bool title) lyrics;
+
+  @override
+  State<LyricsStage> createState() => _LyricsStageState();
+}
+
+class _LyricsStageState extends State<LyricsStage>
+    with TickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: LyricsStage.duration,
+    value: widget.beside ? 1 : 0,
+  );
+  late final AnimationController _show = AnimationController(
+    vsync: this,
+    duration: LyricsStage.toggle,
+    value: widget.lyricsOn ? 1 : 0,
+  );
+  double _wide = 0;
+  double _narrow = 0;
+
+  void _remember(double rest) {
+    if (widget.beside) {
+      _wide = rest;
+    } else if (widget.lyricsOn) {
+      _narrow = rest;
+    }
+  }
+
+  @override
+  void didUpdateWidget(LyricsStage old) {
+    super.didUpdateWidget(old);
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (old.lyricsOn != widget.lyricsOn) {
+      if (still) {
+        _show.value = widget.lyricsOn ? 1 : 0;
+      } else {
+        _show.animateTo(
+          widget.lyricsOn ? 1 : 0,
+          duration: widget.lyricsOn
+              ? LyricsStage.toggle
+              : LyricsStage.toggle * LyricsStage.back,
+          curve: widget.lyricsOn ? LyricsStage.ease : LyricsStage.glide,
+        );
+      }
+    }
+    if (old.beside == widget.beside) return;
+    if (still || !widget.lyricsOn || _show.value < 0.9) {
+      _c.value = widget.beside ? 1 : 0;
+      return;
+    }
+    _show.value = 1;
+    _c.animateTo(
+      widget.beside ? 1 : 0,
+      duration: widget.beside
+          ? LyricsStage.duration
+          : LyricsStage.duration * LyricsStage.back,
+      curve: widget.beside ? Curves.linear : Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _show.dispose();
+    super.dispose();
+  }
+
+  Widget _coverAt({
+    double opacity = 1,
+    double shift = 0,
+    double scale = 1,
+    double least = 0,
+    double most = 0,
+  }) => Opacity(
+    opacity: opacity,
+    child: Transform.translate(
+      offset: Offset(shift, 0),
+      child: Transform.scale(
+        scale: scale,
+        child: PanelStretch(least: least, most: most, child: widget.cover),
+      ),
+    ),
+  );
+
+  Widget _toggling(double w, double s, Widget lyrics, PanelStretch? stretch) {
+    final lyricsIn = const Interval(0.3, 1).transform(s);
+    if (widget.beside) {
+      final coverW = LyricsStage.coverWidth(w);
+      final left = coverW + LyricsStage.gap;
+      final column = w + (coverW - w) * s;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            key: const ValueKey('cover'),
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: column,
+            child: _coverAt(
+              least: s > 0 ? coverW - column : stretch?.least ?? 0,
+              most: s > 0 ? w - column : stretch?.most ?? 0,
+            ),
+          ),
+          if (s > 0)
+            Positioned(
+              key: const ValueKey('lyrics'),
+              left: left,
+              top: 0,
+              bottom: 0,
+              width: w - left,
+              child: Opacity(
+                opacity: lyricsIn,
+                child: Transform.translate(
+                  offset: Offset((column - coverW) / 2, 0),
+                  child: lyrics,
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+    final coverOut = const Interval(0, 0.55).transform(s);
+    final lyricsW = _narrow > 0 ? _narrow : w;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        if (s < 1)
+          Positioned.fill(
+            key: const ValueKey('cover'),
+            child: _coverAt(
+              opacity: 1 - coverOut,
+              scale: 1 - 0.05 * coverOut,
+              least: stretch?.least ?? 0,
+              most: stretch?.most ?? 0,
+            ),
+          ),
+        if (s > 0)
+          Positioned(
+            key: const ValueKey('lyrics'),
+            left: w - lyricsW,
+            top: 0,
+            bottom: 0,
+            width: lyricsW,
+            child: Opacity(
+              opacity: lyricsIn,
+              child: Transform.translate(
+                offset: Offset(0, 20 * (1 - lyricsIn)),
+                child: lyrics,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final stretch = PanelStretch.maybeOf(context);
+    final titled = widget.lyrics(true);
+    final plain = widget.lyrics(false);
+    return LayoutBuilder(
+      builder: (context, box) => AnimatedBuilder(
+        animation: Listenable.merge([_c, _show]),
+        builder: (context, _) {
+          final w = box.maxWidth;
+          final rest = w + (stretch?.pending ?? 0);
+          _remember(rest);
+          if (_show.value < 1) {
+            final lyrics = widget.beside ? plain : titled;
+            return _toggling(w, _show.value, lyrics, stretch);
+          }
+          const swap = LyricsStage.swap;
+          const gap = LyricsStage.gap;
+          final t = _c.value;
+          final wide = _wide > 0 ? _wide : rest;
+          final narrow = _narrow > 0 ? _narrow : rest;
+          final coverW = LyricsStage.coverWidth(wide);
+          final besideW = wide - gap - coverW;
+          final placed = t >= swap;
+          final lyricsW = placed ? besideW : narrow;
+          final settle = Curves.easeOutCubic.transform(
+            ((t - swap) / (1 - swap)).clamp(0.0, 1.0),
+          );
+          final lyricsFade = placed
+              ? settle
+              : 1 - Curves.easeIn.transform(t / swap);
+          final coverIn = Curves.easeOutCubic.transform(
+            const Interval(0.15, 1).transform(t),
+          );
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (t > 0)
+                Positioned(
+                  key: const ValueKey('cover'),
+                  left: w - wide,
+                  top: 0,
+                  bottom: 0,
+                  width: coverW,
+                  child: _coverAt(
+                    opacity: coverIn,
+                    shift: -28 * (1 - coverIn),
+                    scale: 0.94 + 0.06 * coverIn,
                   ),
-                Transform.translate(offset: Offset(0, offset), child: child),
-              ],
-            );
-          },
+                ),
+              Positioned(
+                key: const ValueKey('lyrics'),
+                left: w - lyricsW,
+                top: 0,
+                bottom: 0,
+                width: lyricsW,
+                child: Opacity(
+                  opacity: lyricsFade.clamp(0.0, 1.0),
+                  child: Transform.translate(
+                    offset: Offset(placed ? 18 * (1 - settle) : 0, 0),
+                    child: placed ? plain : titled,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+enum PanelView { cover, lyrics, queue }
+
+class PlayerBackdrop extends StatelessWidget {
+  const PlayerBackdrop({super.key, this.soft = false});
+
+  final bool soft;
+
+  @override
+  Widget build(BuildContext context) {
+    final song = context
+        .select<PlayerController, (Song?, int)>((p) => (p.current, p.revision))
+        .$1;
+    if (song == null) return const ColoredBox(color: AppColors.background);
+    return _Backdrop(coverKey: song.coverKey, soft: soft);
+  }
+}
+
+class PlayerPill extends StatefulWidget {
+  const PlayerPill({
+    super.key,
+    required this.onOpen,
+    this.bare = false,
+    this.mini = false,
+    this.onDock,
+    this.room = 0,
+  });
+
+  static const height = 76.0;
+  static const miniHeight = 62.0;
+  static const miniButtons = 3 * 48.0;
+  static const extrasFrom = 210.0;
+  static const fullFrom = 760.0;
+  static const roomyFrom = 860.0;
+  static const maxWidth = 900.0;
+  static const queueHeight = 350.0;
+  static const queueLeast = 160.0;
+  static const queueRow = 64.0;
+  static const queueRows = 4.5;
+  static const openRadius = 28.0;
+  static const stretch = Duration(milliseconds: 360);
+  static const stretchCurve = Cubic(0.22, 1, 0.36, 1);
+
+  final ValueChanged<PanelView> onOpen;
+  final bool bare;
+  final bool mini;
+  final VoidCallback? onDock;
+  final double room;
+
+  static double sideFor(double width) => width >= roomyFrom
+      ? 250
+      : width >= fullFrom
+      ? 210
+      : 148;
+
+  static double miniSideFor(double width) =>
+      (width * 0.3).clamp(112.0, 250.0).toDouble();
+
+  @override
+  State<PlayerPill> createState() => _PlayerPillState();
+}
+
+class _PlayerPillState extends State<PlayerPill> {
+  bool _queue = false;
+
+  double get height => widget.mini ? PlayerPill.miniHeight : PlayerPill.height;
+
+  ValueChanged<PanelView> get onOpen => widget.onOpen;
+
+  VoidCallback? get onDock => widget.onDock;
+
+  double get _queueRoom =>
+      math.min(PlayerPill.queueHeight, widget.room - height);
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void didUpdateWidget(PlayerPill old) {
+    super.didUpdateWidget(old);
+    if (onDock == null || _queueRoom < PlayerPill.queueLeast) _queue = false;
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    super.dispose();
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (!_queue ||
+        event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return false;
+    }
+    _closeQueue();
+    return true;
+  }
+
+  void _closeQueue() {
+    if (_queue) setState(() => _queue = false);
+  }
+
+  void _toggleQueue() {
+    if (_queueRoom < PlayerPill.queueLeast) {
+      unawaited(showQueueSheet(context));
+      return;
+    }
+    setState(() => _queue = !_queue);
+  }
+
+  Widget _expanding(Widget content) {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final room = math.max(_queueRoom, 0.0);
+    return TapRegion(
+      onTapOutside: _queue
+          ? (_) {
+              if (ModalRoute.of(context)?.isCurrent ?? true) _closeQueue();
+            }
+          : null,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: _queue ? 1 : 0),
+        duration: still ? Duration.zero : PlayerPill.stretch,
+        curve: PlayerPill.stretchCurve,
+        builder: (context, t, _) => SizedBox(
+          height: height + room * t,
+          child: AppGlass.surface(
+            shape: LiquidRoundedSuperellipse(
+              borderRadius: lerpDouble(height / 2, PlayerPill.openRadius, t)!,
+            ),
+            child: Material(
+              color: AppColors.background.withValues(
+                alpha: lerpDouble(AppGlass.pillShade, 0.7, t),
+              ),
+              child: Stack(
+                children: [
+                  if (t > 0)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: height,
+                      height: room,
+                      child: IgnorePointer(
+                        ignoring: !_queue,
+                        child: Opacity(
+                          opacity: t.clamp(0, 1),
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: QueueList(
+                              onPicked: () {},
+                              row: PlayerPill.queueRow,
+                              rows: PlayerPill.queueRows,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: height,
+                    child: content,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
+      ),
+    );
+  }
+
+  static const _below = TextStyle(
+    color: Colors.white54,
+    fontFamily: 'Inter',
+    fontSize: 12,
+  );
+
+  Widget _label(BuildContext context, Song song) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(height / 2),
+      onTap: onDock ?? () => onOpen(PanelView.cover),
+      child: Row(
+        children: [
+          if (widget.mini)
+            PillCover(coverKey: song.coverKey)
+          else
+            CoverArt(coverKey: song.coverKey, size: 48, circle: true),
+          SizedBox(width: widget.mini ? 10 : 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  song.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'Inter',
+                    fontSize: widget.mini ? 14 : 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (onDock != null)
+                  Text(
+                    context.l.playerInWindow,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _below.copyWith(color: Colors.white38),
+                  )
+                else
+                  SongCredit(song, style: _below),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buttons(BuildContext context, Song song, double side) {
+    final dock = onDock;
+    return [
+      if (dock == null)
+        IconButton(
+          tooltip: context.l.lyrics,
+          icon: const Icon(Icons.lyrics_outlined, color: Colors.white70),
+          onPressed: () => onOpen(PanelView.lyrics),
+        ),
+      IconButton(
+        tooltip: context.l.queue,
+        icon: Icon(
+          Icons.queue_music_rounded,
+          color: _queue ? Colors.white : Colors.white70,
+        ),
+        onPressed: () =>
+            dock == null ? onOpen(PanelView.queue) : _toggleQueue(),
+      ),
+      if (dock != null) SongMenuButton(song: song, color: Colors.white70),
+      if (!widget.mini || side >= PlayerPill.miniButtons)
+        IconButton(
+          tooltip: dock == null ? context.l.openPlayer : context.l.dockPlayer,
+          icon: Icon(
+            widget.mini
+                ? Icons.keyboard_arrow_up_rounded
+                : Icons.view_sidebar_outlined,
+            color: Colors.white70,
+          ),
+          onPressed: dock ?? () => onOpen(PanelView.cover),
+        ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final song = context
+        .select<PlayerController, (Song?, int)>((p) => (p.current, p.revision))
+        .$1;
+    if (song == null) return const SizedBox.shrink();
+    unawaited(BlurredCover.of(song.coverKey));
+    return LayoutBuilder(
+      builder: (context, c) {
+        final mini = widget.mini;
+        final full = !mini && c.maxWidth >= PlayerPill.fullFrom;
+        final side = mini
+            ? PlayerPill.miniSideFor(c.maxWidth)
+            : PlayerPill.sideFor(c.maxWidth);
+        final pad = mini ? 10.0 : 14.0;
+        final gap = full ? 20.0 : 8.0;
+        final middle = c.maxWidth - 2 * (pad + side + gap);
+        final content = Padding(
+          padding: EdgeInsets.symmetric(horizontal: pad),
+          child: Row(
+            children: [
+              SizedBox(width: side, child: _label(context, song)),
+              SizedBox(width: gap),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      height: mini ? 22 : 28,
+                      child: PlayerSeekBar(times: full),
+                    ),
+                    _PillControls(
+                      extras: full || (mini && middle >= PlayerPill.extrasFrom),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: gap),
+              SizedBox(
+                width: side,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: _buttons(context, song, side),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (widget.bare) return SizedBox(height: height, child: content);
+        if (onDock != null) return _expanding(content);
+        return GlassPill(
+          height: height,
+          shade: AppGlass.pillShade,
+          child: content,
+        );
+      },
+    );
+  }
+}
+
+class _PillControls extends StatelessWidget {
+  const _PillControls({required this.extras});
+
+  final bool extras;
+
+  @override
+  Widget build(BuildContext context) {
+    final player = context.read<PlayerController>();
+    final (playing, hasNext, mayLead) = context
+        .select<PlayerController, (bool, bool, bool)>(
+          (p) => (p.isPlaying, p.hasNext, p.mayLead),
+        );
+    final slots = sideSlots(context);
+    const tight = BoxConstraints.tightFor(width: 40, height: 34);
+    final snug = IconButton.styleFrom(
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+    return EggAccent(
+      fallback: Colors.white,
+      builder: (context, accent) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (extras)
+            IconButton(
+              tooltip: slots.left.tip,
+              constraints: tight,
+              padding: EdgeInsets.zero,
+              style: snug,
+              iconSize: 20,
+              icon: Icon(
+                slots.left.icon,
+                color: slots.left.on ? accent : Colors.white38,
+              ),
+              onPressed: slots.left.onTap,
+            ),
+          IconButton(
+            tooltip: context.l.previous,
+            constraints: tight,
+            padding: EdgeInsets.zero,
+            style: snug,
+            iconSize: 26,
+            color: Colors.white,
+            disabledColor: Colors.white30,
+            icon: const Icon(Icons.fast_rewind_rounded),
+            onPressed: mayLead ? player.previous : null,
+          ),
+          IconButton(
+            tooltip: playing ? context.l.pause : context.l.play,
+            constraints: const BoxConstraints.tightFor(width: 46, height: 34),
+            padding: EdgeInsets.zero,
+            style: snug,
+            iconSize: 32,
+            color: accent,
+            icon: Icon(
+              playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            ),
+            onPressed: player.togglePlay,
+          ),
+          IconButton(
+            tooltip: context.l.next,
+            constraints: tight,
+            padding: EdgeInsets.zero,
+            style: snug,
+            iconSize: 26,
+            color: Colors.white,
+            disabledColor: Colors.white30,
+            icon: const Icon(Icons.fast_forward_rounded),
+            onPressed: hasNext ? player.next : null,
+          ),
+          if (extras)
+            IconButton(
+              tooltip: slots.right.tip,
+              constraints: tight,
+              padding: EdgeInsets.zero,
+              style: snug,
+              iconSize: 20,
+              icon: Icon(
+                slots.right.icon,
+                color: slots.right.on ? accent : Colors.white38,
+              ),
+              onPressed: slots.right.onTap,
+            ),
+        ],
       ),
     );
   }
@@ -240,19 +1163,28 @@ class _NothingPlaying extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Text(
-        'Nothing is playing',
-        style: TextStyle(color: Colors.white38, fontFamily: 'Inter'),
+        context.l.nothingPlaying,
+        style: const TextStyle(color: Colors.white38, fontFamily: 'Inter'),
       ),
     );
   }
 }
 
 class _Backdrop extends StatelessWidget {
-  const _Backdrop({required this.coverKey});
+  const _Backdrop({required this.coverKey, this.soft = false});
 
   final String coverKey;
+  final bool soft;
+
+  static Widget _picture(BlurredCover cover, [Animation<double>? opacity]) =>
+      RawImage(
+        image: cover.backdrop,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+        opacity: opacity,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -260,17 +1192,15 @@ class _Backdrop extends StatelessWidget {
       future: BlurredCover.of(coverKey),
       initialData: BlurredCover.cached(coverKey),
       builder: (context, snap) {
-        final image = snap.data?.backdrop;
+        final cover = snap.data;
         return Stack(
           fit: StackFit.expand,
           children: [
             const ColoredBox(color: AppColors.background),
-            if (image != null)
-              RawImage(
-                image: image,
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.medium,
-              ),
+            if (soft)
+              _SoftPicture(cover: cover)
+            else if (cover != null)
+              _picture(cover),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -289,6 +1219,67 @@ class _Backdrop extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _SoftPicture extends StatefulWidget {
+  const _SoftPicture({required this.cover});
+
+  final BlurredCover? cover;
+
+  @override
+  State<_SoftPicture> createState() => _SoftPictureState();
+}
+
+class _SoftPictureState extends State<_SoftPicture>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _in;
+  late final Animation<double> _out;
+  BlurredCover? _old;
+
+  @override
+  void initState() {
+    super.initState();
+    _in = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+      value: 1,
+    )..addStatusListener(_onStatus);
+    _out = ReverseAnimation(_in);
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && _old != null) {
+      setState(() => _old = null);
+    }
+  }
+
+  @override
+  void didUpdateWidget(_SoftPicture old) {
+    super.didUpdateWidget(old);
+    if (old.cover == widget.cover) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _old = old.cover;
+    _in.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final old = _old;
+    final cover = widget.cover;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (old != null) _Backdrop._picture(old, cover == null ? _out : null),
+        if (cover != null) _Backdrop._picture(cover, _in),
+      ],
     );
   }
 }
@@ -339,7 +1330,7 @@ class _TitleRow extends StatelessWidget {
                 song.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: EggFont.apply(
+                style: EggFont.title(
                   context,
                   const TextStyle(
                     color: Colors.white,
@@ -349,10 +1340,8 @@ class _TitleRow extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                artistOrUnknown(song.artist),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              SongCredit(
+                song,
                 style: EggFont.apply(
                   context,
                   const TextStyle(
@@ -389,23 +1378,19 @@ class _TitleRow extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                tooltip: fav ? 'Unfavorite' : 'Favorite',
-                icon: EggFavoriteIcon(
-                  on: fav,
-                  fallback: Icon(
-                    fav ? Icons.star_rounded : Icons.star_outline_rounded,
-                    color: Colors.white,
+              if (!song.borrowed)
+                IconButton(
+                  tooltip: fav ? context.l.unfavourite : context.l.favourite,
+                  icon: EggFavoriteIcon(
+                    on: fav,
+                    fallback: Icon(
+                      fav ? Icons.star_rounded : Icons.star_outline_rounded,
+                      color: Colors.white,
+                    ),
                   ),
+                  onPressed: () => toggleFavouriteWithNotice(context, song),
                 ),
-                onPressed: () => toggleFavouriteWithNotice(context, song),
-              ),
-              MenuButton(
-                actions: (context) => [
-                  ...songActions(context, song),
-                  ...EggMemories.actions(context),
-                ],
-              ),
+              SongMenuButton(song: song),
             ],
           ),
         ),
@@ -415,42 +1400,95 @@ class _TitleRow extends StatelessWidget {
 }
 
 class _CoverPanel extends StatelessWidget {
-  const _CoverPanel({super.key, required this.song});
+  const _CoverPanel({
+    required this.song,
+    this.steady = false,
+    this.title = true,
+    this.swiping,
+  });
 
   final Song song;
+  final bool steady;
+  final bool title;
+  final ValueNotifier<bool>? swiping;
+
+  Widget _firstLook(double size, {required bool plain}) => Stack(
+    fit: StackFit.expand,
+    children: [
+      FittedBox(
+        child: CoverArt(
+          coverKey: song.coverKey,
+          size: PillCover.size,
+          radius: 0,
+        ),
+      ),
+      if (plain) CoverArt(coverKey: song.coverKey, size: size, radius: 0),
+    ],
+  );
+
+  Widget _cover(BuildContext context, double size, {required bool flies}) {
+    final pixels = EggFont.pixelsOf(context);
+    final alone = swiping != null;
+    return MorphCover(
+      on: flies,
+      child: EggCoverStickers(
+        size: size,
+        child: MorphRound(
+          on: flies,
+          radius: FramedCover.radius,
+          child: FramedCover(
+            cover: CoverArt(
+              key: alone ? ValueKey(song.coverKey) : null,
+              coverKey: song.coverKey,
+              size: size,
+              radius: FramedCover.radius,
+              pixels: pixels,
+              smooth: EggFont.smoothOf(context),
+              step: steady ? 256 : 1,
+              under: alone ? _firstLook(size, plain: pixels != null) : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final swiping = this.swiping;
+    final calling = EggPhone.of(context) != null;
+    final stage = MorphReveal(
+      on: calling,
+      child: EggPhoneStage(
+        child: LayoutBuilder(
+          builder: (context, c) => Center(
+            child: _cover(
+              context,
+              PanelStretch.coverSize(context, c.maxWidth, c.maxHeight - 16),
+              flies: !calling,
+            ),
+          ),
+        ),
+      ),
+    );
     return Column(
       children: [
         Expanded(
-          child: LayoutBuilder(
-            builder: (context, c) {
-              final size = math.min(c.maxWidth, c.maxHeight - 16);
-              return Center(
-                child: EggCoverStickers(
-                  size: size,
-                  child: DecoratedBox(
-                    position: DecorationPosition.foreground,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: Colors.white24),
-                    ),
-                    child: CoverArt(
-                      coverKey: song.coverKey,
-                      size: size,
-                      radius: 18,
-                      pixels: EggFont.pixelsOf(context),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
+          child: swiping == null
+              ? stage
+              : CoverSwipe(busy: swiping, pane: !title, child: stage),
         ),
-        const SizedBox(height: 16),
-        _TitleRow(song: song),
-        _SongNote(song: song),
+        if (title)
+          MorphReveal(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 16),
+                _TitleRow(song: song),
+                _SongNote(song: song),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -508,22 +1546,26 @@ class _SongNote extends StatelessWidget {
   }
 }
 
-class _SeekBar extends StatefulWidget {
-  const _SeekBar();
+class PlayerSeekBar extends StatefulWidget {
+  const PlayerSeekBar({super.key, this.times = true});
+
+  final bool times;
 
   @override
-  State<_SeekBar> createState() => _SeekBarState();
+  State<PlayerSeekBar> createState() => _PlayerSeekBarState();
 }
 
-class _SeekBarState extends State<_SeekBar> {
+class _PlayerSeekBarState extends State<PlayerSeekBar> {
   double? _dragValue;
 
   @override
   Widget build(BuildContext context) {
     final player = context.read<PlayerController>();
-    final duration = context.select<PlayerController, Duration>(
-      (p) => p.duration,
-    );
+    final (duration, mayLead) = context
+        .select<PlayerController, (Duration, bool)>(
+          (p) => (p.duration, p.mayLead),
+        );
+    if (!mayLead) _dragValue = null;
     final total = duration.inMilliseconds.toDouble();
     final style = EggFont.apply(
       context,
@@ -546,10 +1588,11 @@ class _SeekBarState extends State<_SeekBar> {
           final shown = Duration(milliseconds: value.round());
           return Row(
             children: [
-              SizedBox(
-                width: 40,
-                child: Text(formatClock(shown), style: style),
-              ),
+              if (widget.times)
+                SizedBox(
+                  width: 40,
+                  child: Text(formatClock(shown), style: style),
+                ),
               Expanded(
                 child: _withPulse(
                   pulse,
@@ -562,11 +1605,17 @@ class _SeekBarState extends State<_SeekBar> {
                         trackHeight: 4,
                         activeTrackColor: accent,
                         inactiveTrackColor: Colors.white24,
+                        disabledActiveTrackColor: mayLead ? null : accent,
+                        disabledInactiveTrackColor: mayLead
+                            ? null
+                            : Colors.white24,
                         thumbColor: accent,
                         overlayColor: Colors.white12,
                         thumbShape: EggThumb.shapeOf(
                           context,
-                          const RoundSliderThumbShape(enabledThumbRadius: 6),
+                          RoundSliderThumbShape(
+                            enabledThumbRadius: mayLead ? 6 : 0,
+                          ),
                         ),
                         overlayShape: const RoundSliderOverlayShape(
                           overlayRadius: 14,
@@ -577,7 +1626,7 @@ class _SeekBarState extends State<_SeekBar> {
                       min: 0,
                       max: total <= 0 ? 1 : total,
                       value: total <= 0 ? 0 : value,
-                      onChanged: total <= 0
+                      onChanged: total <= 0 || !mayLead
                           ? null
                           : (v) => setState(() => _dragValue = v),
                       onChangeEnd: (v) async {
@@ -588,14 +1637,15 @@ class _SeekBarState extends State<_SeekBar> {
                   ),
                 ),
               ),
-              SizedBox(
-                width: 40,
-                child: Text(
-                  formatClock(duration),
-                  style: style,
-                  textAlign: TextAlign.right,
+              if (widget.times)
+                SizedBox(
+                  width: 40,
+                  child: Text(
+                    formatClock(duration),
+                    style: style,
+                    textAlign: TextAlign.right,
+                  ),
                 ),
-              ),
             ],
           );
         },
@@ -644,34 +1694,34 @@ class _Controls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final player = context.read<PlayerController>();
-    final playing = context.select<PlayerController, bool>((p) => p.isPlaying);
-    final shuffle = context.select<PlayerController, bool>((p) => p.shuffle);
-    final repeat = context.select<PlayerController, RepeatMode>(
-      (p) => p.repeat,
-    );
-    final hasNext = context.select<PlayerController, bool>((p) => p.hasNext);
+    final (playing, hasNext, mayLead) = context
+        .select<PlayerController, (bool, bool, bool)>(
+          (p) => (p.isPlaying, p.hasNext, p.mayLead),
+        );
+    final slots = sideSlots(context);
     return EggAccent(
       fallback: Colors.white,
       builder: (context, accent) => Row(
         children: [
           for (final button in <Widget>[
             IconButton(
-              tooltip: 'Shuffle',
+              tooltip: slots.left.tip,
               icon: Icon(
-                Icons.shuffle_rounded,
-                color: shuffle ? accent : Colors.white38,
+                slots.left.icon,
+                color: slots.left.on ? accent : Colors.white38,
               ),
-              onPressed: player.toggleShuffle,
+              onPressed: slots.left.onTap,
             ),
             IconButton(
-              tooltip: 'Previous',
+              tooltip: context.l.previous,
               iconSize: 40,
               color: Colors.white,
+              disabledColor: Colors.white30,
               icon: const Icon(Icons.fast_rewind_rounded),
-              onPressed: player.previous,
+              onPressed: mayLead ? player.previous : null,
             ),
             IconButton(
-              tooltip: playing ? 'Pause' : 'Play',
+              tooltip: playing ? context.l.pause : context.l.play,
               iconSize: 56,
               padding: EdgeInsets.zero,
               color: accent,
@@ -681,7 +1731,7 @@ class _Controls extends StatelessWidget {
               onPressed: player.togglePlay,
             ),
             IconButton(
-              tooltip: 'Next',
+              tooltip: context.l.next,
               iconSize: 40,
               color: Colors.white,
               disabledColor: Colors.white30,
@@ -689,18 +1739,12 @@ class _Controls extends StatelessWidget {
               onPressed: hasNext ? player.next : null,
             ),
             IconButton(
-              tooltip: switch (repeat) {
-                RepeatMode.off => 'Repeat off',
-                RepeatMode.all => 'Repeat all',
-                RepeatMode.one => 'Repeat one',
-              },
+              tooltip: slots.right.tip,
               icon: Icon(
-                repeat == RepeatMode.one
-                    ? Icons.repeat_one_rounded
-                    : Icons.repeat_rounded,
-                color: repeat == RepeatMode.off ? Colors.white38 : accent,
+                slots.right.icon,
+                color: slots.right.on ? accent : Colors.white38,
               ),
-              onPressed: player.cycleRepeat,
+              onPressed: slots.right.onTap,
             ),
           ])
             Expanded(child: Center(child: button)),
@@ -710,36 +1754,63 @@ class _Controls extends StatelessWidget {
   }
 }
 
+List<MenuAction> lyricOptions(
+  BuildContext context,
+  Lyrics lyrics,
+  SettingsController settings,
+) => [
+  if (lyrics.hasTranslation)
+    MenuAction(
+      settings.lyricsTranslation
+          ? context.l.hideTranslation
+          : context.l.showTranslation,
+      Icons.translate_rounded,
+      () => settings.setLyricsTranslation(!settings.lyricsTranslation),
+    ),
+  if (lyrics.hasRomaji)
+    MenuAction(
+      settings.lyricsRomaji
+          ? context.l.hideRomanization
+          : context.l.showRomanization,
+      Icons.abc_rounded,
+      () => settings.setLyricsRomaji(!settings.lyricsRomaji),
+    ),
+  if (lyrics.translationKeys.length > 1)
+    for (final key in lyrics.translationKeys)
+      MenuAction(
+        translationName(key, context.l),
+        key ==
+                lyrics.pickTranslation(
+                  settings.lyricsTranslationLanguage,
+                  context.l.localeName,
+                )
+            ? Icons.check_rounded
+            : Icons.language_rounded,
+        () => settings.setLyricsTranslationLanguage(key),
+      ),
+];
+
 class _BottomRow extends StatelessWidget {
   const _BottomRow({
     required this.song,
     required this.lyricsOn,
     required this.onLyrics,
+    this.queueOn = false,
+    this.onQueue,
   });
 
   final Song song;
   final bool lyricsOn;
   final VoidCallback onLyrics;
+  final bool queueOn;
+  final VoidCallback? onQueue;
 
   static Future<void> _translate(
     BuildContext context,
     Lyrics lyrics,
     SettingsController settings,
   ) async {
-    final actions = [
-      if (lyrics.hasTranslation)
-        MenuAction(
-          settings.lyricsTranslation ? 'Hide translation' : 'Show translation',
-          Icons.translate_rounded,
-          () => settings.setLyricsTranslation(!settings.lyricsTranslation),
-        ),
-      if (lyrics.hasRomaji)
-        MenuAction(
-          settings.lyricsRomaji ? 'Hide romanization' : 'Show romanization',
-          Icons.abc_rounded,
-          () => settings.setLyricsRomaji(!settings.lyricsRomaji),
-        ),
-    ];
+    final actions = lyricOptions(context, lyrics, settings);
     if (actions.length == 1) {
       await actions.single.onSelected();
       return;
@@ -759,7 +1830,7 @@ class _BottomRow extends StatelessWidget {
           (lyrics.hasTranslation && (settings?.lyricsTranslation ?? true)) ||
           (lyrics.hasRomaji && (settings?.lyricsRomaji ?? false));
       return IconButton(
-        tooltip: 'Translation',
+        tooltip: context.l.translation,
         icon: Icon(
           Icons.translate_rounded,
           color: on ? Colors.white : Colors.white70,
@@ -773,34 +1844,40 @@ class _BottomRow extends StatelessWidget {
 
   Future<void> _output(BuildContext context) async {
     final notices = context.read<NoticeController>();
+    final failed = context.l.outputPickerFailed;
     final result = await AudioOutput.showPicker();
     if (result == OutputPicker.none) {
-      notices.show(
-        'Could not open the audio output picker',
-        icon: Icons.headphones_rounded,
-      );
+      notices.show(failed, icon: Icons.headphones_rounded);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final (open, staged) = context.select<PlayerController, (bool, bool)>(
+      (p) => (p.sharing, p.onStage),
+    );
     return FutureBuilder<Lyrics?>(
       future: lyricsOn ? context.read<LyricsService?>()?.load(song) : null,
       builder: (context, snap) {
         final lyrics = lyricsOn ? snap.data : null;
         final translatable =
             lyrics != null && (lyrics.hasTranslation || lyrics.hasRomaji);
-        return _row(context, translatable ? lyrics : null);
+        return _row(context, translatable ? lyrics : null, open, staged);
       },
     );
   }
 
-  Widget _row(BuildContext context, Lyrics? translatable) {
+  Widget _row(
+    BuildContext context,
+    Lyrics? translatable,
+    bool open,
+    bool staged,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         IconButton(
-          tooltip: 'Lyrics',
+          tooltip: context.l.lyrics,
           icon: Icon(
             Icons.lyrics_outlined,
             color: lyricsOn ? Colors.white : Colors.white70,
@@ -810,15 +1887,27 @@ class _BottomRow extends StatelessWidget {
         if (translatable != null) _translateButton(translatable),
         if (AudioOutput.supported)
           IconButton(
-            tooltip: 'Audio output',
+            tooltip: context.l.audioOutput,
             icon: const Icon(Icons.headphones_rounded, color: Colors.white70),
             onPressed: () => _output(context),
           ),
         IconButton(
-          tooltip: 'Queue',
-          icon: const Icon(Icons.queue_music_rounded, color: Colors.white70),
-          onPressed: () => showQueueSheet(context),
+          tooltip: context.l.queue,
+          icon: Icon(
+            Icons.queue_music_rounded,
+            color: queueOn ? Colors.white : Colors.white70,
+          ),
+          onPressed: onQueue ?? () => showQueueSheet(context),
         ),
+        if (!staged)
+          IconButton(
+            tooltip: context.l.room,
+            icon: Icon(
+              Icons.groups_rounded,
+              color: open ? Colors.white : Colors.white70,
+            ),
+            onPressed: () => RoomPage.open(context),
+          ),
       ],
     );
   }
@@ -835,12 +1924,13 @@ class _YoruCaption extends StatelessWidget {
     final playing = context.select<PlayerController, bool>((p) => p.isPlaying);
     if (!yoruOn) return const SizedBox(height: 8);
     final text = lyricsOn
-        ? 'Karaoke together!'
-        : (playing ? 'Im listening with you...' : 'Paused. Im still here.');
+        ? context.l.yoruKaraoke
+        : (playing ? context.l.yoruListening : context.l.yoruPaused);
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 250),
+        transitionBuilder: fadeSwitch,
         child: Text(
           text,
           key: ValueKey(text),
@@ -858,28 +1948,135 @@ class _YoruCaption extends StatelessWidget {
   }
 }
 
-Future<void> showQueueSheet(BuildContext context) {
-  final player = context.read<PlayerController>();
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.surface,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (context) => SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.6,
-      child: ListenableBuilder(
-        listenable: player,
-        builder: (context, _) {
-          final queue = player.queue;
-          final current = player.current;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 0, 24, 2),
+Future<void> showQueueSheet(BuildContext context) => showGlassSheet<void>(
+  context,
+  builder: (context) => GlassPopup(
+    sheet: true,
+    flush: true,
+    scroll: false,
+    title: context.l.upNext,
+    caption: QueueList.hint(context),
+    child: SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.5,
+      child: QueueList(
+        heading: false,
+        end: GlassPopup.listEnd,
+        onPicked: () => Navigator.of(context).pop(),
+      ),
+    ),
+  ),
+);
+
+class QueueList extends StatefulWidget {
+  const QueueList({
+    super.key,
+    required this.onPicked,
+    this.heading = true,
+    this.end = 0,
+    this.inset = 24,
+    this.row,
+    this.rows = 0,
+  });
+
+  final VoidCallback onPicked;
+  final bool heading;
+  final double end;
+  final double inset;
+  final double? row;
+  final double rows;
+
+  static String? hint(BuildContext context) =>
+      context.read<PlayerController>().onStage
+      ? null
+      : Tip.onTouch
+      ? context.l.queueHint
+      : context.l.queueHintPointer;
+
+  static double startAt(int index, int count, double row, double rows) =>
+      math.max(0, math.min(index * row, (count - rows) * row));
+
+  @override
+  State<QueueList> createState() => _QueueListState();
+}
+
+class _QueueListState extends State<QueueList> {
+  ScrollController? _scroll;
+
+  static Widget _lift(Widget child, int index, Animation<double> animation) =>
+      Material(
+        type: MaterialType.transparency,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 6,
+              top: 0,
+              right: 6,
+              bottom: 0,
+              child: FadeTransition(
+                opacity: animation,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xF0303030),
+                    borderRadius: BorderRadius.all(Radius.circular(16)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black54,
+                        blurRadius: 16,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            child,
+          ],
+        ),
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    final row = widget.row;
+    if (row == null) return;
+    final player = context.read<PlayerController>();
+    final queue = player.queue;
+    final at = queue.indexWhere((s) => s == player.current);
+    _scroll = ScrollController(
+      initialScrollOffset: QueueList.startAt(
+        at,
+        queue.length,
+        row,
+        widget.rows,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _scroll?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = context.read<PlayerController>();
+    return ListenableBuilder(
+      listenable: player,
+      builder: (context, _) {
+        final queue = player.queue;
+        final current = player.current;
+        final staged = player.onStage;
+        final hint = QueueList.hint(context);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.heading) ...[
+              Padding(
+                padding: EdgeInsets.fromLTRB(widget.inset, 0, widget.inset, 2),
                 child: Text(
-                  'Up next',
-                  style: TextStyle(
+                  context.l.upNext,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontFamily: 'Inter',
                     fontSize: 18,
@@ -887,61 +2084,90 @@ Future<void> showQueueSheet(BuildContext context) {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Text(
-                  'Drag to reorder, swipe left to remove.',
-                  style: TextStyle(
-                    color: Colors.white38,
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ReorderableListView.builder(
-                  buildDefaultDragHandles: false,
-                  itemCount: queue.length,
-                  onReorderItem: player.moveItem,
-                  itemBuilder: (context, i) {
-                    final s = queue[i];
-                    final active = s == current;
-                    final tile = _QueueTile(
-                      song: s,
-                      index: i,
-                      active: active,
-                      onTap: () {
-                        player.jumpTo(i);
-                        Navigator.of(context).pop();
-                      },
-                    );
-                    if (active) {
-                      return KeyedSubtree(key: ValueKey(s.id), child: tile);
-                    }
-                    return Dismissible(
-                      key: ValueKey(s.id),
-                      direction: DismissDirection.endToStart,
-                      background: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        color: Colors.white12,
-                        child: const Icon(
-                          Icons.remove_circle_outline_rounded,
-                          color: Colors.white,
+              Padding(
+                padding: EdgeInsets.fromLTRB(widget.inset, 0, widget.inset, 8),
+                child: hint == null
+                    ? null
+                    : Text(
+                        hint,
+                        style: const TextStyle(
+                          color: Colors.white38,
+                          fontFamily: 'Inter',
+                          fontSize: 12,
                         ),
                       ),
-                      onDismissed: (_) => player.removeAt(i),
-                      child: tile,
-                    );
-                  },
-                ),
               ),
             ],
-          );
-        },
-      ),
-    ),
-  );
+            Expanded(
+              child: ReorderableListView.builder(
+                scrollController: _scroll,
+                padding: EdgeInsets.only(bottom: widget.end),
+                proxyDecorator: _lift,
+                itemExtent: widget.row,
+                buildDefaultDragHandles: false,
+                itemCount: queue.length,
+                onReorderItem: player.moveItem,
+                itemBuilder: (context, i) {
+                  final s = queue[i];
+                  final active = s == current;
+                  final tile = _QueueTile(
+                    song: s,
+                    index: i,
+                    active: active,
+                    fixed: staged,
+                    inset: widget.inset,
+                    onTap: staged && (active || !player.mayJump)
+                        ? null
+                        : () {
+                            player.jumpTo(i);
+                            widget.onPicked();
+                          },
+                  );
+                  if (active || !player.mayRemove(s)) {
+                    return KeyedSubtree(key: ValueKey(s.id), child: tile);
+                  }
+                  if (!Tip.onTouch) {
+                    return MenuTarget(
+                      key: ValueKey(s.id),
+                      actions: (context) => [
+                        if (!staged)
+                          MenuAction(
+                            context.l.playNext,
+                            Icons.queue_play_next_rounded,
+                            () => player.playNext([s]),
+                          ),
+                        MenuAction(
+                          context.l.remove,
+                          Icons.remove_circle_outline_rounded,
+                          () => player.removeAt(player.queue.indexOf(s)),
+                        ),
+                      ],
+                      child: tile,
+                    );
+                  }
+                  return Dismissible(
+                    key: ValueKey(s.id),
+                    direction: DismissDirection.endToStart,
+                    background: Container(
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      color: Colors.white12,
+                      child: const Icon(
+                        Icons.remove_circle_outline_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                    onDismissed: (_) => player.removeAt(i),
+                    child: tile,
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _QueueTile extends StatelessWidget {
@@ -949,17 +2175,22 @@ class _QueueTile extends StatelessWidget {
     required this.song,
     required this.index,
     required this.active,
+    required this.fixed,
+    required this.inset,
     required this.onTap,
   });
 
   final Song song;
   final int index;
   final bool active;
-  final VoidCallback onTap;
+  final bool fixed;
+  final double inset;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      contentPadding: EdgeInsets.only(left: inset, right: 16),
       leading: CoverArt(coverKey: song.coverKey, size: 44, radius: 8),
       title: Text(
         song.title,
@@ -970,22 +2201,21 @@ class _QueueTile extends StatelessWidget {
           fontWeight: active ? FontWeight.w700 : FontWeight.w400,
         ),
       ),
-      subtitle: Text(
-        artistOrUnknown(song.artist),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
+      subtitle: SongCredit(song),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (active) const Icon(Icons.graphic_eq_rounded, color: Colors.white),
-          ReorderableDragStartListener(
-            index: index,
-            child: const Padding(
-              padding: EdgeInsets.all(8),
-              child: Icon(Icons.drag_handle_rounded, color: Colors.white38),
+          if (fixed)
+            const SizedBox(width: 8)
+          else
+            ReorderableDragStartListener(
+              index: index,
+              child: const Padding(
+                padding: EdgeInsets.all(8),
+                child: Icon(Icons.drag_handle_rounded, color: Colors.white54),
+              ),
             ),
-          ),
         ],
       ),
       onTap: onTap,
@@ -993,33 +2223,35 @@ class _QueueTile extends StatelessWidget {
   }
 }
 
-class _LyricsPanel extends StatelessWidget {
-  const _LyricsPanel({super.key, required this.song});
+class PlayerLyrics extends StatelessWidget {
+  const PlayerLyrics({super.key, required this.song, this.title = true});
 
   final Song song;
+  final bool title;
 
   @override
   Widget build(BuildContext context) {
     final service = context.read<LyricsService>();
     return Column(
       children: [
-        _TitleRow(song: song),
-        const SizedBox(height: 8),
+        if (title) ...[_TitleRow(song: song), const SizedBox(height: 8)],
         Expanded(
-          child: FutureBuilder<Lyrics?>(
-            key: ValueKey(song.id),
-            future: service.load(song),
-            builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done) {
-                return const SizedBox.shrink();
-              }
-              final lyrics = snap.data;
-              if (lyrics == null || lyrics.isEmpty) {
-                return const _NoLyrics();
-              }
-              if (!lyrics.synced) return _PlainLyrics(text: lyrics.plain);
-              return SyncedLyrics(lyrics: lyrics);
-            },
+          child: EggPhoneStage(
+            child: FutureBuilder<Lyrics?>(
+              key: ValueKey(song.id),
+              future: service.load(song),
+              builder: (context, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return const SizedBox.shrink();
+                }
+                final lyrics = snap.data;
+                if (lyrics == null || lyrics.isEmpty) {
+                  return _NoLyrics(borrowed: song.borrowed);
+                }
+                if (!lyrics.synced) return _PlainLyrics(text: lyrics.plain);
+                return SyncedLyrics(lyrics: lyrics);
+              },
+            ),
           ),
         ),
       ],
@@ -1028,15 +2260,18 @@ class _LyricsPanel extends StatelessWidget {
 }
 
 class _NoLyrics extends StatelessWidget {
-  const _NoLyrics();
+  const _NoLyrics({required this.borrowed});
+
+  final bool borrowed;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    final l = context.l;
+    return Center(
       child: Text(
-        'No lyrics for this song yet.\nPut a .lrc file with the same name next to it.',
+        borrowed ? l.noLyrics : '${l.noLyrics}\n${l.noLyricsHint}',
         textAlign: TextAlign.center,
-        style: TextStyle(color: Colors.white54, fontFamily: 'Inter'),
+        style: const TextStyle(color: Colors.white54, fontFamily: 'Inter'),
       ),
     );
   }
@@ -1071,13 +2306,26 @@ class SyncedLyrics extends StatefulWidget {
   final Lyrics lyrics;
 
   static const maxExtrapolation = Duration(seconds: 1);
+  static const anchor = 0.3;
+  static const waveLine = Duration(milliseconds: 620);
+  static const waveStagger = Duration(milliseconds: 45);
+  static const waveReach = 8;
+
+  static double waveDelay(int line, int current) =>
+      (line - current + 1).clamp(0, waveReach) *
+      waveStagger.inMilliseconds.toDouble();
+
+  static double waveOffset(double shift, double elapsedMs, double delayMs) {
+    final t = ((elapsedMs - delayMs) / waveLine.inMilliseconds).clamp(0.0, 1.0);
+    return shift * (1 - Curves.easeOutCubic.transform(t));
+  }
 
   @override
   State<SyncedLyrics> createState() => _SyncedLyricsState();
 }
 
 class _SyncedLyricsState extends State<SyncedLyrics>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final List<GlobalKey> _keys = [
     for (var i = 0; i < widget.lyrics.lines.length; i++) GlobalKey(),
   ];
@@ -1091,6 +2339,28 @@ class _SyncedLyricsState extends State<SyncedLyrics>
   int _current = -2;
   int _shown = -2;
   DateTime _userScrolledAt = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _browsing = false;
+  Timer? _browseTimer;
+  int? _hover;
+  final _scroll = ScrollController();
+  double _shift = 0;
+  int _waveAt = 0;
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration:
+        SyncedLyrics.waveLine +
+        SyncedLyrics.waveStagger * SyncedLyrics.waveReach,
+  );
+
+  double _waveMs() => _wave.value * _wave.duration!.inMilliseconds.toDouble();
+
+  double _offsetOf(int line) => _wave.isAnimating
+      ? SyncedLyrics.waveOffset(
+          _shift,
+          _waveMs(),
+          SyncedLyrics.waveDelay(line, _waveAt),
+        )
+      : 0;
 
   @override
   void initState() {
@@ -1146,14 +2416,37 @@ class _SyncedLyricsState extends State<SyncedLyrics>
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final ctx = (index < 0 ? _introKey : _keys[index]).currentContext;
-      if (ctx == null || !ctx.mounted) return;
-      Scrollable.ensureVisible(
-        ctx,
-        alignment: 0.3,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeOutCubic,
-      );
+      if (ctx == null || !ctx.mounted || !_scroll.hasClients) return;
+      final box = ctx.findRenderObject();
+      if (box == null) return;
+      final position = _scroll.position;
+      final target = RenderAbstractViewport.of(box)
+          .getOffsetToReveal(box, SyncedLyrics.anchor)
+          .offset
+          .clamp(position.minScrollExtent, position.maxScrollExtent);
+      final delta = target - position.pixels;
+      if (delta.abs() < 0.5) return;
+      final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      if (still) {
+        _scroll.jumpTo(target);
+        return;
+      }
+      if (delta.abs() > position.viewportDimension * 0.6) {
+        _wave.stop();
+        _scroll.animateTo(
+          target,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOutCubic,
+        );
+        return;
+      }
+      final left = _offsetOf(index);
+      _scroll.jumpTo(target);
+      _shift = delta + left;
+      _waveAt = index;
+      _wave.forward(from: 0);
     });
   }
 
@@ -1163,6 +2456,9 @@ class _SyncedLyricsState extends State<SyncedLyrics>
     _sub?.cancel();
     _ticker.dispose();
     _clock.dispose();
+    _browseTimer?.cancel();
+    _wave.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -1177,77 +2473,244 @@ class _SyncedLyricsState extends State<SyncedLyrics>
 
   @override
   Widget build(BuildContext context) {
+    final mayLead = context.select<PlayerController, bool>((p) => p.mayLead);
     final lines = widget.lyrics.lines;
     final current = _current;
-    final look = eggLyricStyle(context);
-    final (showTranslation, showRomaji) = context
-        .select<SettingsController?, (bool, bool)>(
-          (s) => (s?.lyricsTranslation ?? true, s?.lyricsRomaji ?? false),
+    final lookAt = eggLyricStyleAt(context);
+    final (showTranslation, showRomaji, chosen) = context
+        .select<SettingsController?, (bool, bool, String?)>(
+          (s) => (
+            s?.lyricsTranslation ?? true,
+            s?.lyricsRomaji ?? false,
+            s?.lyricsTranslationLanguage,
+          ),
         );
+    final translationKey =
+        widget.lyrics.pickTranslation(chosen, context.l.localeName) ??
+        Lyrics.fileTranslation;
 
     return NotificationListener<UserScrollNotification>(
       onNotification: (_) {
         _userScrolledAt = DateTime.now();
+        if (!_browsing) setState(() => _browsing = true);
+        _browseTimer?.cancel();
+        _browseTimer = Timer(const Duration(seconds: 3), () {
+          if (mounted) setState(() => _browsing = false);
+        });
         return false;
       },
-      child: ShaderMask(
-        shaderCallback: (rect) => const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.transparent,
-            Colors.white,
-            Colors.white,
-            Colors.transparent,
-          ],
-          stops: [0, 0.08, 0.88, 1],
-        ).createShader(rect),
-        blendMode: BlendMode.dstIn,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (lines.first.time > Duration.zero && !lines.first.isGap)
-                _Dots(
-                  key: _introKey,
-                  active: current < 0,
-                  look: look,
-                  clock: _clock,
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: LayoutBuilder(
+          builder: (context, box) => LyricBleed(
+            child: ShaderMask(
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  Colors.white,
+                  Colors.white,
+                  Colors.transparent,
+                ],
+                stops: [0, 0.08, 0.88, 1],
+              ).createShader(rect),
+              blendMode: BlendMode.dstIn,
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: EdgeInsets.fromLTRB(
+                  LyricFocus.bleed,
+                  40,
+                  LyricFocus.bleed,
+                  box.hasBoundedHeight
+                      ? math.max(40, box.maxHeight * (1 - SyncedLyrics.anchor))
+                      : 40,
                 ),
-              for (final (i, line) in lines.indexed)
-                GestureDetector(
-                  key: _keys[i],
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _player.seek(line.time),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: line.isGap
-                        ? _Dots(active: i == current, look: look, clock: _clock)
-                        : LyricLineView(
-                            line: line,
-                            look: look,
-                            showTranslation: showTranslation,
-                            showRomaji: showRomaji,
-                            state: i == current
-                                ? LineState.current
-                                : (i < current
-                                      ? LineState.past
-                                      : LineState.future),
-                            clock: _clock,
-                            end: _lineEnd(i),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (lines.first.time > Duration.zero && !lines.first.isGap)
+                      _waving(
+                        -1,
+                        _Dots(
+                          key: _introKey,
+                          active: current < 0,
+                          look: lookAt(Duration.zero),
+                          clock: _clock,
+                        ),
+                      ),
+                    for (final (i, line) in lines.indexed)
+                      _waving(
+                        i,
+                        MouseRegion(
+                          cursor: mayLead
+                              ? SystemMouseCursors.click
+                              : MouseCursor.defer,
+                          onEnter: (_) => setState(() => _hover = i),
+                          onExit: (_) {
+                            if (_hover == i) setState(() => _hover = null);
+                          },
+                          child: GestureDetector(
+                            key: _keys[i],
+                            behavior: HitTestBehavior.opaque,
+                            onTap: mayLead
+                                ? () => _player.seek(line.time)
+                                : null,
+                            child: LyricFocus(
+                              distance: _browsing || _hover == i
+                                  ? 0
+                                  : i - math.max(current, -1),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                child: line.isGap
+                                    ? _Dots(
+                                        active: i == current,
+                                        look: lookAt(line.time),
+                                        clock: _clock,
+                                      )
+                                    : LyricLineView(
+                                        line: line,
+                                        look: lookAt(line.time),
+                                        showTranslation: showTranslation,
+                                        translationKey: translationKey,
+                                        showRomaji: showRomaji,
+                                        state: i == current
+                                            ? LineState.current
+                                            : (i < current
+                                                  ? LineState.past
+                                                  : LineState.future),
+                                        clock: _clock,
+                                        end: _lineEnd(i),
+                                      ),
+                              ),
+                            ),
                           ),
-                  ),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
+              ),
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _waving(int line, Widget child) => AnimatedBuilder(
+    animation: _wave,
+    child: child,
+    builder: (context, child) =>
+        Transform.translate(offset: Offset(0, _offsetOf(line)), child: child),
+  );
 }
 
 enum LineState { past, current, future }
+
+class LyricBleed extends SingleChildRenderObjectWidget {
+  const LyricBleed({super.key, super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderLyricBleed();
+}
+
+class _RenderLyricBleed extends RenderShiftedBox {
+  _RenderLyricBleed() : super(null);
+
+  static const _b = LyricFocus.bleed;
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    final c = constraints;
+    child.layout(
+      c.hasBoundedWidth
+          ? c.copyWith(
+              minWidth: c.minWidth + 2 * _b,
+              maxWidth: c.maxWidth + 2 * _b,
+            )
+          : c,
+      parentUsesSize: true,
+    );
+    size = c.constrain(Size(child.size.width - 2 * _b, child.size.height));
+    (child.parentData! as BoxParentData).offset = const Offset(-_b, 0);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final child = this.child;
+    if (child == null) return false;
+    final offset = (child.parentData! as BoxParentData).offset;
+    return result.addWithPaintOffset(
+      offset: offset,
+      position: position,
+      hitTest: (result, p) => child.hitTest(result, position: p),
+    );
+  }
+}
+
+class LyricFocus extends StatelessWidget {
+  const LyricFocus({super.key, required this.distance, required this.child});
+
+  final int distance;
+  final Widget child;
+
+  static const reach = 5;
+  static const maxSigma = 4.0;
+  static const bleed = 14.0;
+  static const duration = Duration(milliseconds: 520);
+
+  static double sigmaFor(int d) {
+    if (d == 0) return 0;
+    final n = d.abs().clamp(0, reach);
+    return d > 0 ? n * 0.8 : 1.2 + n * 0.9;
+  }
+
+  static double opacityFor(int d) {
+    if (d >= 0) return 1 - (d.clamp(0, reach) * 0.08);
+    return switch (d) {
+      -1 => 0.55,
+      -2 => 0.25,
+      _ => 0,
+    };
+  }
+
+  static double liftFor(int d) => d < 0 ? -10.0 * d.abs().clamp(0, 3) : 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: distance.toDouble()),
+      duration: still ? Duration.zero : duration,
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (context, d, child) {
+        final lo = d.floor(), t = d - lo;
+        double mix(double Function(int) f) => f(lo) + (f(lo + 1) - f(lo)) * t;
+        final sigma = math.min(mix(sigmaFor), maxSigma);
+        final opacity = mix(opacityFor).clamp(0.0, 1.0);
+        Widget out = Transform.translate(
+          offset: Offset(0, mix(liftFor)),
+          child: Opacity(opacity: opacity, child: child),
+        );
+        if (sigma > 0.05 && opacity > 0.01) {
+          out = ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+            child: out,
+          );
+        }
+        return out;
+      },
+    );
+  }
+}
 
 enum WordLayer { all, outline, fill, ghost }
 
@@ -1293,6 +2756,7 @@ class LyricLineView extends StatelessWidget {
     required this.end,
     this.look,
     this.showTranslation = true,
+    this.translationKey = Lyrics.fileTranslation,
     this.showRomaji = false,
   });
 
@@ -1306,6 +2770,7 @@ class LyricLineView extends StatelessWidget {
   final Duration end;
   final LyricStylePiece? look;
   final bool showTranslation;
+  final String translationKey;
   final bool showRomaji;
 
   @override
@@ -1371,7 +2836,9 @@ class LyricLineView extends StatelessWidget {
             ),
           );
     final romaji = showRomaji ? line.romaji : null;
-    final translation = showTranslation ? line.translation : null;
+    final translation = showTranslation
+        ? line.translationIn(translationKey)
+        : null;
     final Widget body =
         line.extra.isEmpty && romaji == null && translation == null
         ? content
@@ -1624,12 +3091,13 @@ class LyricWordView extends StatelessWidget {
             ? EggLyricFx.neonGlow(neonColor)
             : glow > 0.02
             ? [
+                ...?base.shadows,
                 Shadow(
                   color: litColor.withValues(alpha: 0.55 * glow),
                   blurRadius: 16 * glow,
                 ),
               ]
-            : null,
+            : base.shadows,
       ),
     );
   }
@@ -1842,4 +3310,12 @@ class _Dots extends StatelessWidget {
       ),
     );
   }
+}
+
+String translationName(String key, AppLocalizations l) {
+  if (key == Lyrics.fileTranslation) return l.translationFromFile;
+  for (final language in Language.all) {
+    if (Lyrics.languageTags(language.code).first == key) return language.name;
+  }
+  return key.toUpperCase();
 }

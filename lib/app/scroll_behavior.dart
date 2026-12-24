@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 class GentleScrollPhysics extends ScrollPhysics {
@@ -23,4 +24,21 @@ class ForYouScrollBehavior extends MaterialScrollBehavior {
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>
       GentleScrollPhysics(parent: super.getScrollPhysics(context));
+}
+
+class DragScroll extends StatelessWidget {
+  const DragScroll({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final behavior = ScrollConfiguration.of(context);
+    return ScrollConfiguration(
+      behavior: behavior.copyWith(
+        dragDevices: {...behavior.dragDevices, PointerDeviceKind.mouse},
+      ),
+      child: child,
+    );
+  }
 }

@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/notice_controller.dart';
+import '../../l10n/l10n.dart';
+import '../tips.dart';
 
 class NoticeLayer extends StatelessWidget {
   const NoticeLayer({super.key, required this.child});
@@ -132,9 +134,11 @@ class _IslandNoticeState extends State<IslandNotice> {
         curve: Curves.easeOutCubic,
         child: GestureDetector(
           onTap: _close,
-          onVerticalDragEnd: (d) {
-            if ((d.primaryVelocity ?? 0) < 0) _close();
-          },
+          onVerticalDragEnd: Tip.onTouch
+              ? (d) {
+                  if ((d.primaryVelocity ?? 0) < 0) _close();
+                }
+              : null,
           child: AnimatedContainer(
             duration: expanded
                 ? IslandNotice.expandDuration
@@ -201,7 +205,7 @@ class _IslandContent extends StatelessWidget {
             children: [
               Text(
                 notice.message,
-                maxLines: 2,
+                maxLines: notice.lines,
                 overflow: TextOverflow.ellipsis,
                 style: _textStyle,
               ),
@@ -389,7 +393,7 @@ class _UpdateNoticeState extends State<UpdateNotice>
                 TextButton(
                   onPressed: _close,
                   child: Text(
-                    n.dismissLabel ?? 'Later',
+                    n.dismissLabel ?? context.l.later,
                     style: const TextStyle(fontFamily: 'Inter'),
                   ),
                 ),
@@ -397,7 +401,7 @@ class _UpdateNoticeState extends State<UpdateNotice>
                 FilledButton(
                   onPressed: () => _close(act: true),
                   child: Text(
-                    n.actionLabel ?? 'Open',
+                    n.actionLabel ?? context.l.open,
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontWeight: FontWeight.w700,

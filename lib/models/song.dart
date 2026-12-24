@@ -1,5 +1,6 @@
 class Song {
   static const currentTagVersion = 5;
+  static const roomSource = 'room';
 
   final String id;
   final String title;
@@ -59,6 +60,7 @@ class Song {
 
   Duration get duration => Duration(milliseconds: durationMs);
   bool get hasCover => coverKey.isNotEmpty;
+  bool get borrowed => sourceId == roomSource;
   bool get hasGain => trackGain != null || albumGain != null;
 
   Song copyWith({

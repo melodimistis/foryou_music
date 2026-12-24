@@ -16,4 +16,4 @@ chmod +x ForYou-Music-{{VERSION}}-x86_64.AppImage
 
 ## Found a problem?
 
-Open an issue and paste the details from **Settings > Help > Copy app info**. You can also email azaralfy01@gmail.com.
+Open an issue and paste the details from **Settings > Help > Copy app info**. You can also message the developer on Telegram: [xe](https://t.me/melodimistis). Want to become part of Yoru's family? Talk about music and share ideas with other listeners on Telegram: [foryoumusic.gg](https://t.me/foryoumusicgg).

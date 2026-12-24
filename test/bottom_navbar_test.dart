@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:foryou_music/providers/player_controller.dart';
 import 'package:foryou_music/widgets/bottom_navbar.dart';
 import 'package:foryou_music/widgets/cover_art.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 
 import 'fakes/fake_engine.dart';
@@ -105,5 +106,17 @@ void main() {
       BottomNavbar.miniHeight + BottomNavbar.pillGap,
     );
     player.dispose();
+  });
+
+  testWidgets('the pill is always liquid glass', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(child: GlassPill(height: 64, child: Text('pill'))),
+      ),
+    );
+    expect(find.byType(GlassContainer), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsNothing);
+    expect(find.text('pill'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

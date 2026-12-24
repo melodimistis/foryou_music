@@ -49,4 +49,17 @@ void main() {
     expect(early, lessThan(done));
     expect(done, greaterThan(80));
   });
+
+  test('a menu taller than the window is capped to fit', () {
+    const small = Size(500, 260);
+    final spot = MenuOverlay.place(
+      small,
+      EdgeInsets.zero,
+      const Offset(200, 150),
+      8,
+    );
+    final height = MenuOverlay.heightFor(small, EdgeInsets.zero, 8);
+    expect(spot.top, greaterThanOrEqualTo(MenuOverlay.margin));
+    expect(spot.top + height, lessThanOrEqualTo(260 - MenuOverlay.margin));
+  });
 }

@@ -2,18 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'cover_owner.dart';
 
-enum AlbumCoverMode {
-  allSongs('All songs in this album', 'Every song shows this cover'),
-  missingOnly(
-    'Only songs without a cover',
-    'Songs that already have a cover keep it',
-  );
-
-  const AlbumCoverMode(this.label, this.detail);
-
-  final String label;
-  final String detail;
-}
+enum AlbumCoverMode { allSongs, missingOnly }
 
 @immutable
 class CustomCovers {

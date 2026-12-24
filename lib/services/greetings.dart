@@ -1,39 +1,19 @@
 import 'dart:math';
 
+import '../l10n/l10n.dart';
+
 enum DayPart { morning, afternoon, evening, night }
 
 class Greetings {
   Greetings._();
 
-  static const lines = <DayPart, List<String>>{
-    DayPart.morning: [
-      'good morningg!',
-      'did you sleep well?',
-      'lets start the day with some music :)',
-      'dont forget your coffee, mate',
-      'whats playlist you wanna start with today?',
-    ],
-    DayPart.afternoon: [
-      'hows your day so far?',
-      'take a break and enjoy a song with me :D',
-      'dont forget your lunch, buddy',
-      'lets make this afternoon productive with some music',
-    ],
-    DayPart.evening: [
-      'the sun is going down, lets slow down with a song',
-      'golden hour needs a soundtrack, right?',
-      'almost done for today, keep going!',
-      'how was your day? tell me with a song',
-    ],
-    DayPart.night: [
-      'hello, hows your day?',
-      'its okay, im here for you /patpat',
-      'need company? lets listen to some music together <3',
-      'good night, sleep well okayy?????',
-      'is you find a good thing today?',
-      'i would like to say that you did a good job today, keep it up friend!',
-      'dont feel lonely, im here :3',
-    ],
+  static Map<DayPart, List<String>> get lines => linesIn(Language.english);
+
+  static Map<DayPart, List<String>> linesIn(AppLocalizations l) => {
+    DayPart.morning: phraseList(l.greetMorning),
+    DayPart.afternoon: phraseList(l.greetAfternoon),
+    DayPart.evening: phraseList(l.greetEvening),
+    DayPart.night: phraseList(l.greetNight),
   };
 
   static DayPart partOf(DateTime time) {
@@ -44,8 +24,14 @@ class Greetings {
     return DayPart.night;
   }
 
-  static String random({DateTime? now, Random? random}) {
-    final options = lines[partOf(now ?? DateTime.now())]!;
+  static String random({
+    DateTime? now,
+    Random? random,
+    AppLocalizations? words,
+  }) {
+    final options = linesIn(
+      words ?? Language.current,
+    )[partOf(now ?? DateTime.now())]!;
     return options[(random ?? Random()).nextInt(options.length)];
   }
 }

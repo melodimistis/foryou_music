@@ -9,6 +9,7 @@ import '../services/update/apk_installer.dart';
 import '../services/update/update_checker.dart';
 import 'notice_controller.dart';
 import 'settings_controller.dart';
+import '../l10n/l10n.dart';
 
 class UpdateController extends ChangeNotifier {
   UpdateController({
@@ -74,14 +75,14 @@ class UpdateController extends ChangeNotifier {
       case UpdateStatus.upToDate:
         if (!quiet) {
           notices.show(
-            'You are on the latest version',
+            Language.current.upToDate,
             icon: Icons.check_circle_outline_rounded,
           );
         }
       case UpdateStatus.failed:
         if (!quiet) {
           notices.show(
-            'Could not reach GitHub. Try again, or switch to another network',
+            Language.current.githubUnreachable,
             icon: Icons.cloud_off_rounded,
           );
         }
@@ -103,22 +104,22 @@ class UpdateController extends ChangeNotifier {
     required bool small,
     required bool canInstall,
     String size = '',
+    AppLocalizations? words,
   }) {
+    final l = words ?? Language.current;
     final what = small
-        ? 'ForYou Music $version is a small update with fixes and little '
-              'extras$size. Update whenever you like.'
-        : 'ForYou Music $version brings bigger changes$size.';
+        ? l.smallUpdateMessage(version, size)
+        : l.bigUpdateMessage(version, size);
     if (small) return what;
-    return canInstall
-        ? '$what Tap Update to download it and install it over this version.'
-        : '$what Download it from GitHub Releases.';
+    return canInstall ? l.updateCanInstall(what) : l.updateFromGithub(what);
   }
 
   void _announce(UpdateResult result, {bool small = false}) {
     final apk = result.apk;
     final version = result.version ?? '';
-    final title = small ? 'Small update' : 'Update available';
-    final dismiss = small ? 'Skip this version' : 'Later';
+    final l = Language.current;
+    final title = small ? l.smallUpdate : l.updateAvailable;
+    final dismiss = small ? l.skipThisVersion : l.later;
     VoidCallback? onDismiss;
     if (small && result.version != null) {
       onDismiss = () => unawaited(settings.skipVersion(result.version!));
@@ -135,10 +136,11 @@ class UpdateController extends ChangeNotifier {
       return;
     }
     final size = apk.size > 0 ? ' (${formatBytes(apk.size)})' : '';
+
     notices.showUpdate(
       title: title,
       message: messageFor(version, small: small, canInstall: true, size: size),
-      actionLabel: 'Update',
+      actionLabel: l.update,
       onAction: () => unawaited(downloadAndInstall(result)),
       dismissLabel: dismiss,
       onDismiss: onDismiss,
@@ -159,7 +161,7 @@ class UpdateController extends ChangeNotifier {
       _progress = progress;
       notifyListeners();
       notices.show(
-        'Downloading ForYou Music $version',
+        Language.current.downloadingVersion(version),
         icon: Icons.downloading_rounded,
         progress: progress,
         duration: const Duration(hours: 1),
@@ -182,9 +184,9 @@ class UpdateController extends ChangeNotifier {
       } catch (e) {
         debugPrint('Update download failed: $e');
         notices.show(
-          'Download failed. Check your connection and try again',
+          Language.current.downloadFailed,
           icon: Icons.cloud_off_rounded,
-          actionLabel: 'Retry',
+          actionLabel: Language.current.retry,
           onAction: () => unawaited(downloadAndInstall(result)),
           duration: const Duration(seconds: 6),
         );
@@ -196,12 +198,12 @@ class UpdateController extends ChangeNotifier {
     }
 
     notices.show(
-      'Update downloaded. Opening the installer',
+      Language.current.updateDownloaded,
       icon: Icons.install_mobile_rounded,
     );
     if (!await installer.install(file)) {
       notices.show(
-        'Could not open the installer',
+        Language.current.installerFailed,
         icon: Icons.error_outline_rounded,
         actionLabel: 'GitHub',
         onAction: () => _openReleases(result),

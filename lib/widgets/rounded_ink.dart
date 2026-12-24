@@ -45,6 +45,25 @@ class _RenderTileBleed extends RenderShiftedBox {
   }
 }
 
+class RoomyInk extends InkWell {
+  const RoomyInk({
+    super.key,
+    super.onTap,
+    super.child,
+    super.borderRadius = TileBleed.radius,
+    this.room = TileBleed.padding,
+  });
+
+  static const card = EdgeInsets.all(6);
+  static const cardRadius = BorderRadius.all(Radius.circular(16));
+
+  final EdgeInsets room;
+
+  @override
+  RectCallback? getRectCallback(RenderBox referenceBox) =>
+      () => room.inflateRect(Offset.zero & referenceBox.size);
+}
+
 class DialogChoice extends StatelessWidget {
   const DialogChoice({super.key, required this.onPressed, required this.child});
 

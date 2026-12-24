@@ -5,6 +5,8 @@ import '../models/normalization.dart';
 import '../models/song.dart';
 import '../services/audio/audio_engine.dart';
 import '../services/queue_store.dart';
+import '../l10n/l10n.dart';
+import 'player_stage.dart';
 
 enum RepeatMode { off, all, one }
 
@@ -47,13 +49,70 @@ class PlayerController extends ChangeNotifier {
   NormalizationMode _normalization = NormalizationMode.off;
   Future<void> _nextSync = Future.value();
   String? _lastError;
-  Song? get current =>
+  final _positions = StreamController<Duration>.broadcast(sync: true);
+  PlayerStage? _stage;
+  StreamSubscription<Duration>? _stageClock;
+  int _stageRevision = 0;
+  bool _live = false;
+
+  bool get sharing => _stage != null;
+
+  bool get onStage => _live;
+
+  bool get remote => _live && _stage!.remote;
+
+  bool get mayLead => !_live || _stage!.mayLead;
+
+  bool get mayJump => !_live || _stage!.mayJump;
+
+  bool mayRemove(Song song) => !_live || _stage!.mayRemove(song);
+
+  void enter(PlayerStage stage) {
+    leave();
+    _stage = stage;
+    _stageRevision = stage.revision;
+    _stageClock = stage.positions.listen((p) {
+      if (_live) _positions.add(p);
+    });
+    stage.addListener(_onStage);
+    _onStage();
+  }
+
+  void leave() {
+    final stage = _stage;
+    if (stage == null) return;
+    stage.removeListener(_onStage);
+    unawaited(_stageClock?.cancel());
+    _stageClock = null;
+    _live = false;
+    _stage = null;
+    _revision++;
+    notifyListeners();
+    _positions.add(_position);
+  }
+
+  void _onStage() {
+    final stage = _stage;
+    if (stage == null) return;
+    final live = stage.current != null;
+    final changed = live != _live || stage.revision != _stageRevision;
+    _live = live;
+    _stageRevision = stage.revision;
+    if (changed) _revision++;
+    if (live && _isPlaying) _engine.pause().ignore();
+    notifyListeners();
+  }
+
+  Song? get _own =>
       _index >= 0 && _index < _queue.length ? _queue[_index] : null;
+
+  Song? get current => _live ? _stage!.current : _own;
+
   bool get hasSong => current != null;
 
   bool _ended = false;
 
-  bool get ended => _ended;
+  bool get ended => _live ? _stage!.ended : _ended;
 
   int _revision = 0;
 
@@ -91,18 +150,27 @@ class PlayerController extends ChangeNotifier {
       a.sampleRate != b.sampleRate ||
       a.bitrate != b.bitrate ||
       a.bitDepth != b.bitDepth;
-  List<Song> get queue => List.unmodifiable(_queue);
-  bool get isPlaying => _isPlaying;
-  bool get shuffle => _shuffle;
-  RepeatMode get repeat => _repeat;
-  Duration get duration => _duration;
+  List<Song> get queue => _live ? _stage!.queue : List.unmodifiable(_queue);
+  bool get isPlaying => _live ? _stage!.isPlaying : _isPlaying;
+  bool get shuffle => !_live && _shuffle;
+  RepeatMode get repeat => _live ? RepeatMode.off : _repeat;
+  Duration get duration => _live ? _stage!.duration : _duration;
 
-  Duration get position => _position;
+  Duration get position => _live ? _stage!.position : _position;
   bool get hasNext =>
-      hasSong && (_index < _queue.length - 1 || _repeat == RepeatMode.all);
-  String? get lastError => _lastError;
+      _live ? _stage!.mayLead && _stage!.queue.length > 1 : _hasNext;
+  bool get _hasNext =>
+      _own != null && (_index < _queue.length - 1 || _repeat == RepeatMode.all);
+  Song? get nextSong {
+    if (!hasNext) return null;
+    if (_live) return _stage!.queue[1];
+    return _queue[_index < _queue.length - 1 ? _index + 1 : 0];
+  }
 
-  Stream<Duration> get positionStream => _engine.positionStream;
+  Song? get previousSong => !_live && _index > 0 ? _queue[_index - 1] : null;
+  String? get lastError => _live ? null : _lastError;
+
+  Stream<Duration> get positionStream => _positions.stream;
 
   Duration get crossfade => _crossfade;
 
@@ -117,7 +185,7 @@ class PlayerController extends ChangeNotifier {
   void setNormalization(NormalizationMode mode) {
     if (mode == _normalization) return;
     _normalization = mode;
-    final song = current;
+    final song = _own;
     if (song == null) return;
     _engine
         .setGain(_normalization.factorFor(song))
@@ -126,7 +194,7 @@ class PlayerController extends ChangeNotifier {
   }
 
   int? get _nextIndex {
-    if (!hasSong || _repeat == RepeatMode.one) return null;
+    if (_own == null || _repeat == RepeatMode.one) return null;
     if (_index < _queue.length - 1) return _index + 1;
     if (_repeat == RepeatMode.all) return 0;
     return null;
@@ -149,7 +217,7 @@ class PlayerController extends ChangeNotifier {
   }
 
   void _syncNext() {
-    final playing = current;
+    final playing = _own;
     final i = _nextIndex;
     final next = i == null ? null : _queue[i];
     final fade = playing == null || next == null
@@ -165,7 +233,7 @@ class PlayerController extends ChangeNotifier {
     final i = _nextIndex;
     if (i == null) return;
     _index = i;
-    final song = current!;
+    final song = _own!;
     _counted = false;
     _ended = false;
     _position = Duration.zero;
@@ -181,15 +249,18 @@ class PlayerController extends ChangeNotifier {
     if (startIndex < 0 || startIndex >= songs.length) return;
     final start = songs[startIndex];
     if (!start.available) return;
+    final stage = _stage;
+    if (stage != null) return stage.offer([start]);
     _original = songs.where((s) => s.available).toList();
     _queue = _shuffle ? _shuffledWithFirst(start) : List.of(_original);
     _index = _queue.indexOf(start);
     await _loadCurrent();
   }
 
-  Future<void> togglePlay() => _isPlaying ? pause() : play();
+  Future<void> togglePlay() => isPlaying ? pause() : play();
 
   Future<void> play() async {
+    if (_live) return _stage!.play();
     if (!hasSong) return;
     _ended = false;
     if (_lastError != null) return _loadCurrent();
@@ -197,11 +268,13 @@ class PlayerController extends ChangeNotifier {
   }
 
   Future<void> pause() async {
+    if (_live) return _stage!.pause();
     await _engine.pause();
     _persist();
   }
 
   Future<void> next() async {
+    if (_live) return hasNext ? _stage!.next() : null;
     final song = current;
     if (song != null && !_counted && hasNext) {
       recordSkip?.call(song.id).ignore();
@@ -223,10 +296,16 @@ class PlayerController extends ChangeNotifier {
 
   Future<void> previous() async {
     if (!hasSong) return;
+    if (_live) return seek(Duration.zero);
     if (_position > const Duration(seconds: 3) || _index == 0) {
       await seek(Duration.zero);
       return;
     }
+    await skipBack();
+  }
+
+  Future<void> skipBack() async {
+    if (_live || _index <= 0) return;
     _index--;
     await _loadCurrent();
   }
@@ -237,6 +316,12 @@ class PlayerController extends ChangeNotifier {
         if (s.available) i,
     ];
     if (playable.isEmpty) return;
+    final stage = _stage;
+    if (stage != null) {
+      return stage.offer([
+        for (final i in playable..shuffle(_random)) songs[i],
+      ]);
+    }
     _shuffle = true;
     await playQueue(
       songs,
@@ -265,12 +350,24 @@ class PlayerController extends ChangeNotifier {
     final start = shuffle
         ? candidates[_random.nextInt(candidates.length)]
         : candidates.first;
+    final stage = _stage;
+    if (stage != null) {
+      final rest = [
+        for (final i in all)
+          if (shuffle ? i != start : i > start) i,
+      ];
+      if (shuffle) rest.shuffle(_random);
+      return stage.offer([
+        for (final i in [start, ...rest]) songs[i],
+      ]);
+    }
     _shuffle = shuffle;
     _repeat = repeat;
     await playQueue(songs, startIndex: start);
   }
 
   Future<void> jumpTo(int index) async {
+    if (_live) return mayJump ? _stage!.jumpTo(index) : null;
     if (index < 0 || index >= _queue.length) return;
     _index = index;
     await _loadCurrent();
@@ -281,6 +378,13 @@ class PlayerController extends ChangeNotifier {
   Future<void> addToQueue(List<Song> songs) => _enqueue(songs, next: false);
 
   Future<void> _enqueue(List<Song> songs, {required bool next}) async {
+    final stage = _stage;
+    if (stage != null) {
+      return stage.offer([
+        for (final s in {...songs})
+          if (s.available) s,
+      ]);
+    }
     final playing = current;
     final added = <Song>[
       for (final s in {...songs})
@@ -315,6 +419,7 @@ class PlayerController extends ChangeNotifier {
   }
 
   void removeAt(int index) {
+    if (_live) return _stage!.removeAt(index);
     if (index < 0 || index >= _queue.length || index == _index) return;
     final song = _queue.removeAt(index);
     _original = [
@@ -328,6 +433,7 @@ class PlayerController extends ChangeNotifier {
   }
 
   void moveItem(int from, int to) {
+    if (_live) return;
     if (from < 0 || from >= _queue.length) return;
     final target = to.clamp(0, _queue.length - 1);
     if (from == target) return;
@@ -342,6 +448,11 @@ class PlayerController extends ChangeNotifier {
   }
 
   Future<void> seek(Duration position) async {
+    if (_live) return mayLead ? _stage!.seek(position) : null;
+    await _seekOwn(position);
+  }
+
+  Future<void> _seekOwn(Duration position) async {
     _position = position;
     await _engine.seek(position);
     notifyListeners();
@@ -349,6 +460,7 @@ class PlayerController extends ChangeNotifier {
   }
 
   void toggleShuffle() {
+    if (_live) return;
     _shuffle = !_shuffle;
     final song = current;
     if (song != null) {
@@ -361,6 +473,7 @@ class PlayerController extends ChangeNotifier {
   }
 
   void cycleRepeat() {
+    if (_live) return;
     _repeat = RepeatMode.values[(_repeat.index + 1) % RepeatMode.values.length];
     notifyListeners();
     _persist();
@@ -369,7 +482,7 @@ class PlayerController extends ChangeNotifier {
 
   Future<bool> restore(Song? Function(String id) lookup) async {
     final saved = _store?.load();
-    if (saved == null || hasSong) return false;
+    if (saved == null || _own != null) return false;
     List<Song> resolve(List<String> ids) => [
       for (final id in ids)
         if (lookup(id) case final s? when s.available) s,
@@ -422,7 +535,7 @@ class PlayerController extends ChangeNotifier {
 
   void _persist() {
     final store = _store;
-    final song = current;
+    final song = _own;
     if (store == null || song == null) return;
     _lastSaved = _position;
     store
@@ -445,7 +558,7 @@ class PlayerController extends ChangeNotifier {
   }
 
   Future<void> _loadCurrent() async {
-    final song = current;
+    final song = _own;
     if (song == null) return;
     final token = ++_loadToken;
     _counted = false;
@@ -459,11 +572,11 @@ class PlayerController extends ChangeNotifier {
     try {
       await _engine.load(song.uri, gain: _normalization.factorFor(song));
       if (token != _loadToken) return;
-      await _engine.play();
+      if (!_live) await _engine.play();
       _syncNext();
     } catch (_) {
       if (token != _loadToken) return;
-      _lastError = 'Could not play "${song.title}"';
+      _lastError = Language.current.couldNotPlay(song.title);
       _isPlaying = false;
       notifyListeners();
     }
@@ -484,7 +597,8 @@ class PlayerController extends ChangeNotifier {
 
   void _onPosition(Duration p) {
     _position = p;
-    final song = current;
+    if (!_live) _positions.add(p);
+    final song = _own;
     if (song != null && (p - _lastSaved).abs() >= _saveEvery) _persist();
     if (_counted || song == null) return;
 
@@ -495,11 +609,11 @@ class PlayerController extends ChangeNotifier {
   }
 
   Future<void> _onCompleted() async {
-    if (!hasSong) return;
+    if (_own == null) return;
     if (_repeat == RepeatMode.one) {
       _counted = false;
-      await seek(Duration.zero);
-      await _engine.play();
+      await _seekOwn(Duration.zero);
+      if (!_live) await _engine.play();
       return;
     }
 
@@ -508,7 +622,7 @@ class PlayerController extends ChangeNotifier {
       _ended = true;
       notifyListeners();
       await _engine.pause();
-      await seek(Duration.zero);
+      await _seekOwn(Duration.zero);
       return;
     }
     await _advance();
@@ -519,6 +633,9 @@ class PlayerController extends ChangeNotifier {
     for (final s in _subs) {
       s.cancel();
     }
+    _stage?.removeListener(_onStage);
+    _stageClock?.cancel();
+    _positions.close();
     _engine.dispose();
     super.dispose();
   }

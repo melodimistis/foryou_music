@@ -57,8 +57,9 @@ class MediaControlsBinding {
       duration: p.duration,
       playing: p.isPlaying,
       position: p.position,
-      canPrevious: true,
+      canPrevious: p.mayLead,
       canNext: p.hasNext,
+      canSeek: p.mayLead,
       capturedAt: now ?? DateTime.now(),
       artPath: CoverStore.fileFor(song.coverKey)?.path,
     );

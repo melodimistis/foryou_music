@@ -7,6 +7,7 @@ import '../models/equalizer.dart';
 import '../services/audio/audio_fx.dart';
 import '../services/audio/autoeq_parser.dart';
 import '../services/audio/eq_curve.dart';
+import '../l10n/l10n.dart';
 
 enum EqStatus { unsupported, off, active, failed }
 
@@ -134,20 +135,21 @@ class EqualizerController extends ChangeNotifier {
 
   Future<void> save() => _box.put(_profileKey, _profile.toMap());
 
-  Future<String?> saveAs(String rawName) async {
+  Future<String?> saveAs(String rawName, [AppLocalizations? words]) async {
+    final l = words ?? Language.current;
     final name = rawName.trim();
-    if (name.isEmpty) return 'Give the preset a name.';
+    if (name.isEmpty) return l.presetNeedsName;
     if (name.length > EqProfile.maxNameLength) {
-      return 'Keep the name under ${EqProfile.maxNameLength} characters.';
+      return l.presetNameTooLong('${EqProfile.maxNameLength}');
     }
     if (isBuiltIn(name) || name.toLowerCase() == customName.toLowerCase()) {
-      return '"$name" is already used by a built-in preset.';
+      return l.presetNameBuiltIn(name);
     }
     final at = _userPresets.indexWhere(
       (p) => p.name.toLowerCase() == name.toLowerCase(),
     );
     if (at < 0 && _userPresets.length >= maxUserPresets) {
-      return 'You can keep up to $maxUserPresets presets. Delete one first.';
+      return l.presetLimit('$maxUserPresets');
     }
     final saved = _profile.copyWith(name: name);
     if (at < 0) {

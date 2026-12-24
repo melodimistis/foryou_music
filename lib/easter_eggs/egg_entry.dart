@@ -19,13 +19,15 @@ enum LyricMotion {
   step,
   sink,
   recall,
+  still,
+  magnet,
 }
 
 enum LightShape { spotlight, screen }
 
 enum MomentKind { shake, flash, tint, ambient, letterbox }
 
-enum FrameStyle { polaroid, postcard, gothic }
+enum FrameStyle { polaroid, postcard, gothic, gilded }
 
 sealed class EggPiece {
   const EggPiece();
@@ -262,15 +264,121 @@ class FilmPiece extends EggPiece {
 class RetroPiece extends EggPiece {
   const RetroPiece({
     this.font,
+    this.titleFont,
+    this.titleScale = 1,
     this.pixels,
+    this.smooth = false,
     this.scanlines = 0.5,
     this.minSize = 0,
   });
 
   final String? font;
+  final String? titleFont;
+  final double titleScale;
   final int? pixels;
+  final bool smooth;
   final double scanlines;
   final double minSize;
+}
+
+class CurtainPiece extends EggPiece {
+  const CurtainPiece({
+    this.peeks = const [],
+    this.close,
+    this.closeLength = const Duration(seconds: 20),
+    this.peek = 0.24,
+    this.color = const Color(0xFFE08A4F),
+    this.shade = const Color(0xFF7A3A1C),
+    this.trim = const Color(0xFFFFD9A8),
+  });
+
+  final List<(Duration, Duration)> peeks;
+  final Duration? close;
+  final Duration closeLength;
+  final double peek;
+  final Color color;
+  final Color shade;
+  final Color trim;
+}
+
+class SmokePiece extends EggPiece {
+  const SmokePiece({
+    this.color = const Color(0xFFD8D8DA),
+    this.count = 9,
+    this.opacity = 0.22,
+    this.height = 0.6,
+    this.speed = 1,
+    this.size = 1,
+    this.group = 0,
+  });
+
+  final Color color;
+  final int count;
+  final double opacity;
+  final double height;
+  final double speed;
+  final double size;
+  final int group;
+}
+
+class CamcorderPiece extends EggPiece {
+  const CamcorderPiece({
+    this.label = 'REC',
+    this.date = '',
+    this.color = const Color(0xFFF4F1EC),
+    this.dot = const Color(0xFFE5483B),
+    this.opacity = 0.8,
+  });
+
+  final String label;
+  final String date;
+  final Color color;
+  final Color dot;
+  final double opacity;
+}
+
+class PhoneLine {
+  const PhoneLine(this.at, this.text, {this.mine = false});
+
+  final Duration at;
+  final String text;
+  final bool mine;
+}
+
+class PhoneCallPiece extends EggPiece {
+  const PhoneCallPiece({
+    required this.ring,
+    required this.answer,
+    required this.end,
+    required this.number,
+    this.lines = const [],
+    this.ended = 'Call ended',
+    this.save = 'Save number?',
+    this.saveAt,
+    this.body = const Color(0xFF2B2D31),
+    this.screen = const Color(0xFF0E1116),
+    this.text = const Color(0xFFF2F4F7),
+    this.accent = const Color(0xFF8CC8F2),
+    this.accept = const Color(0xFF4CB06C),
+    this.decline = const Color(0xFFE0574F),
+    this.bubble = const Color(0xFF2E3640),
+  });
+
+  final Duration ring;
+  final Duration answer;
+  final Duration end;
+  final String number;
+  final List<PhoneLine> lines;
+  final String ended;
+  final String save;
+  final Duration? saveAt;
+  final Color body;
+  final Color screen;
+  final Color text;
+  final Color accent;
+  final Color accept;
+  final Color decline;
+  final Color bubble;
 }
 
 class CheckerPiece extends EggPiece {
@@ -544,6 +652,9 @@ class LyricStylePiece extends EggPiece {
     this.frames = 0,
     this.fade = const {},
     this.duet,
+    this.smear,
+    this.from = Duration.zero,
+    this.until,
   });
 
   final LyricMotion motion;
@@ -575,6 +686,11 @@ class LyricStylePiece extends EggPiece {
   final int frames;
   final Set<String> fade;
   final LyricDuet? duet;
+  final Color? smear;
+  final Duration from;
+  final Duration? until;
+
+  bool covers(Duration at) => at >= from && (until == null || at < until!);
 
   @override
   Set<EggNeed> get needs => const {EggNeed.syncedLyrics};

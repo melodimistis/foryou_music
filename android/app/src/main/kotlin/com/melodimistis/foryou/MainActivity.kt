@@ -6,6 +6,7 @@ import android.media.MediaRoute2Info
 import android.media.MediaRouter2
 import android.media.RouteDiscoveryPreference
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -19,6 +20,8 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         AudioFx.register(flutterEngine.dartExecutor.binaryMessenger)
+        PlayerWidget.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        RoomService.attach(this, flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "foryou/audio_output")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -33,6 +36,15 @@ class MainActivity : AudioServiceActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        RoomService.notePermission(this, requestCode)
     }
 
     private fun installApk(path: String?): Boolean {
@@ -75,6 +87,18 @@ class MainActivity : AudioServiceActivity() {
         } catch (e: ActivityNotFoundException) {
             "none"
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        PlayerWidget.noteLaunch(intent)
+        RoomService.noteLaunch(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        PlayerWidget.noteLaunch(intent)
+        RoomService.noteLaunch(intent)
     }
 
     override fun onDestroy() {

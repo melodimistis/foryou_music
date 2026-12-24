@@ -56,16 +56,17 @@ A surprise only starts when the song really is that song (the title, artist and 
 - **Sound your way** (Android 9 or newer). A parametric equalizer with up to 10 filters you can drag on a graph, ready-made presets, your own saved presets, and import of [AutoEq](https://github.com/jaakkopasanen/AutoEq) headphone profiles (`ParametricEQ.txt`).
 - **Even volume.** Volume normalization uses the ReplayGain info inside your songs to turn loud songs down, per song or per album. Your files are never changed.
 - **Take your playlists with you.** Export any playlist or your favourites as an `.m3u` file that VLC, Poweramp, foobar2000 and other players can open.
-- **Notes on songs.** Write a short note on a song, like where it takes you back to, and see it in the player.
+- **Notes on songs.** Write down how a song makes you feel, or who it reminds you of, and see it in the player. Notes stay on your device.
 - **Suggestions that know the time.** Home learns which songs you play at which hour, and songs you keep skipping stay out of the suggestions.
 - **No voice notes in your music.** Short clips without an album and folders like WhatsApp Voice Notes or Recordings are hidden. You can hide more folders yourself.
 - **Messages from Yoru** (Android). One to three short notifications a day about your own music: a song you haven't heard in a while, a line from lyrics you love, a guess about who's been on repeat. Written on your phone, never sent anywhere. Change or turn them off in Settings > General.
 - **Every artist gets credit.** A song by "A feat. B" shows up on both artists' pages instead of creating a new artist for the pair.
+- **On Air: listen together.** Open a room and friends on the same Wi-Fi or hotspot hear the same song at the same time, each on their own device. You let them in, and then everyone can share songs, whole albums or playlists, and pause, skip or seek for the whole room. People take turns in the queue, so one long playlist doesn't hold the others up. A song plays straight from its owner's device and isn't saved on the others. Works between Android and Linux.
 - **Plays in the background.** Media notification, lock screen and headset controls on Android; MPRIS on Linux, so media keys and desktop widgets work.
 - **Yoru.** A small companion that greets you and listens along. You can turn it off.
 - **Surprises.** Some songs change the player while they play. See [Surprises](#surprises).
 
-Nothing is downloaded from the internet: lyrics and covers come from your own files.
+Nothing is downloaded from the internet: lyrics and covers come from your own files, or from a friend's device while you're in a room together.
 
 ## Install
 
@@ -130,7 +131,9 @@ You can also pick your own picture for any song, album, artist or playlist with 
 
 ## Privacy
 
-ForYou collects nothing. The only connection it makes is to GitHub, to check for a new version and, when you tap Update on Android, to download it. It sends nothing about you or your music. The full statement is in the app under **Legal**.
+ForYou collects nothing. The only internet connection it makes is to GitHub, to check for a new version and, when you tap Update on Android, to download it. It sends nothing about you or your music. The full statement is in the app under **Legal**.
+
+On Air rooms stay on your own Wi-Fi and are off until you open or join one. While yours is open, other devices on that Wi-Fi can see its name, how many people are in it and the song that's playing. What people in a room send each other isn't encrypted, so use a network you trust, and share only music you're allowed to share.
 
 ## Building from source
 
@@ -167,13 +170,13 @@ Planned for the next updates. These are plans, not promises, and none of them wi
 
 Many answers are already in the app under **Settings > Help**. If yours isn't, open an issue on [GitHub Issues](https://github.com/melodimistis/foryou_music/issues). **Settings > Help > Copy app info** copies your app version and system details so you can paste them into the report.
 
-For anything else, email the developer at azaralfy01@gmail.com.
+For anything else, message the developer on Telegram: [xe](https://t.me/melodimistis). Want to become part of Yoru's family? Talk about music and share ideas with other listeners on Telegram: [foryoumusic.gg](https://t.me/foryoumusicgg).
 
 ## License
 
 ForYou Music is free software under the GNU General Public License version 3 only (GPL-3.0-only). See [LICENSE](LICENSE).
 
-The ForYou Music name, logo and the Yoru character are not covered by the GPL. If you fork the project, please give it a different name and logo. The Inter, Galmuri and Jacquard 24 fonts are under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`, `assets/fonts/Galmuri-OFL.txt`, `assets/fonts/Jacquard-OFL.txt`). Licenses of the packages ForYou uses are listed in the app under **Legal > Third-party licenses**.
+The ForYou Music name, logo and the Yoru character are not covered by the GPL. If you fork the project, please give it a different name and logo. The Inter, Galmuri, Jacquard 24, Meie Script and Young Serif fonts are under the SIL Open Font License 1.1 (`assets/fonts/OFL.txt`, `assets/fonts/Galmuri-OFL.txt`, `assets/fonts/Jacquard-OFL.txt`, `assets/fonts/MeieScript-OFL.txt`, `assets/fonts/YoungSerif-OFL.txt`). Licenses of the packages ForYou uses are listed in the app under **Legal > Third-party licenses**.
 
 ---
 

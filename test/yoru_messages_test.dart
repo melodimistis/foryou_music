@@ -19,6 +19,7 @@ import 'package:hive_ce/hive.dart';
 
 import 'fakes/fake_engine.dart';
 import 'fakes/temp_dir.dart';
+import 'package:foryou_music/l10n/l10n.dart';
 
 final now = DateTime(2026, 11, 9, 7, 30);
 
@@ -148,6 +149,22 @@ void main() {
     });
   });
 
+  test('the headline is one message per quarter hour', () {
+    final input = MessageInput(
+      songs: [s('quiet', plays: 3, lastDaysAgo: 1)],
+      stats: const {},
+      lyricLines: const {'quiet': 'paper boats along the gutter'},
+    );
+    final a = writer.headline(input, now: DateTime(2026, 11, 9, 14, 5));
+    final b = writer.headline(input, now: DateTime(2026, 11, 9, 14, 14));
+    expect(a.body, b.body);
+    expect(a.when, DateTime(2026, 11, 9, 14));
+    final c = writer.headline(input, now: DateTime(2026, 11, 9, 14, 20));
+    expect(c.when, DateTime(2026, 11, 9, 14, 15));
+    expect(a.kind, isNot(MessageKind.missYou));
+    expect(hasEmoji(a.body), isFalse);
+  });
+
   test('lyric line prefers the chorus', () {
     const lyrics = Lyrics(
       lines: [
@@ -239,6 +256,20 @@ void main() {
       expect(messenger.asked, 1);
       expect(await c.askPermission(), isTrue);
       expect(messenger.inits, 1);
+    });
+
+    test('the headline finds the song it talks about', () async {
+      final h = await c.headline();
+      expect(identical(await c.headline(), h), isTrue);
+      await settings.setLanguage('id');
+      final id = await c.headline();
+      expect(identical(id, h), isFalse);
+      expect(identical(await c.headline(), id), isTrue);
+      await settings.setLanguage(Language.system);
+      expect(identical(await c.headline(), id), isFalse);
+      expect(c.songOf('song:a')?.id, 'a');
+      expect(c.songOf('song:missing'), isNull);
+      expect(c.queueOf('nonsense'), isEmpty);
     });
 
     test('tapping a message plays what it talks about', () async {

@@ -6,6 +6,7 @@ import 'package:foryou_music/pages/settings/general.dart';
 import 'package:foryou_music/pages/settings/storage.dart';
 import 'package:foryou_music/widgets/settings_scaffold.dart';
 import '../../widgets/rounded_ink.dart';
+import '../../l10n/l10n.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -31,17 +32,32 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SettingsScaffold(
-      title: 'Settings',
+      title: context.l.navSettings,
       children: [
-        _tile(context, Icons.tune_rounded, 'General', const GeneralPage()),
+        _tile(
+          context,
+          Icons.tune_rounded,
+          context.l.settingsGeneral,
+          const GeneralPage(),
+        ),
         _tile(
           context,
           Icons.graphic_eq_rounded,
-          'Audio Quality',
+          context.l.settingsAudioQuality,
           const AudioQualityPage(),
         ),
-        _tile(context, Icons.storage_rounded, 'Storage', const StoragePage()),
-        _tile(context, Icons.help_center_rounded, 'Help', const HelpPage()),
+        _tile(
+          context,
+          Icons.storage_rounded,
+          context.l.settingsStorage,
+          const StoragePage(),
+        ),
+        _tile(
+          context,
+          Icons.help_center_rounded,
+          context.l.settingsHelp,
+          const HelpPage(),
+        ),
       ],
     );
   }

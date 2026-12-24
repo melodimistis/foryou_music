@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/song.dart';
 import 'menu_actions.dart';
+import 'tips.dart';
 
 class SongSwipe extends StatelessWidget {
   const SongSwipe({
@@ -30,7 +31,7 @@ class SongSwipe extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canDelete = onDelete != null;
-    if (!allowFavourite && !canDelete) return child;
+    if (!Tip.onTouch || (!allowFavourite && !canDelete)) return child;
     if (!canDelete) return _FavouriteSwipe(song: song, child: child);
 
     final favBg = _bg(Icons.star_rounded, Alignment.centerLeft);

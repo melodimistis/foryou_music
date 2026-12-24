@@ -1,8 +1,11 @@
 import 'dart:async';
-import 'dart:ui';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../services/haptics.dart';
+import '../l10n/l10n.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'app_glass.dart';
 
 class MenuAction {
   const MenuAction(this.label, this.icon, this.onSelected);
@@ -25,7 +28,7 @@ Future<void> showContextMenu(
   final chosen = await showGeneralDialog<MenuAction>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close menu',
+    barrierLabel: context.l.closeMenu,
     barrierColor: Colors.black26,
     transitionDuration: const Duration(milliseconds: 160),
     pageBuilder: (context, animation, _) => MenuOverlay(
@@ -60,13 +63,18 @@ class MenuOverlay extends StatelessWidget {
   final List<MenuAction> actions;
   final Animation<double> animation;
 
+  static double heightFor(Size size, EdgeInsets pad, int count) => math.min(
+    count * itemHeight + 8,
+    math.max(0, size.height - pad.vertical - margin * 2),
+  );
+
   static MenuPlace place(
     Size size,
     EdgeInsets pad,
     Offset position,
     int count,
   ) {
-    final height = count * itemHeight + 8;
+    final height = heightFor(size, pad, count);
     final left = (position.dx - width + 24)
         .clamp(margin, size.width - width - margin)
         .toDouble();
@@ -105,6 +113,11 @@ class MenuOverlay extends StatelessWidget {
           left: spot.left,
           top: spot.top,
           width: width,
+          height: heightFor(
+            MediaQuery.sizeOf(context),
+            MediaQuery.paddingOf(context),
+            actions.length,
+          ),
           child: AnimatedBuilder(
             animation: curved,
             builder: (context, child) => Transform.translate(
@@ -124,60 +137,53 @@ class MenuOverlay extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: Material(
-                    color: Colors.white.withValues(alpha: 0.10),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final a in actions)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: InkWell(
-                                onTap: () => Navigator.of(context).pop(a),
-                                borderRadius: BorderRadius.circular(12),
-                                child: SizedBox(
-                                  height: itemHeight,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            a.label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontFamily: 'Inter',
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
+              child: AppGlass.surface(
+                shape: const LiquidRoundedSuperellipse(borderRadius: 16),
+                shade: AppGlass.menuShade,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final a in actions)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: InkWell(
+                            onTap: () => Navigator.of(context).pop(a),
+                            borderRadius: BorderRadius.circular(12),
+                            child: SizedBox(
+                              height: itemHeight,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        a.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontFamily: 'Inter',
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
                                         ),
-                                        Icon(
-                                          a.icon,
-                                          color: Colors.white70,
-                                          size: 18,
-                                        ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
+                                    Icon(
+                                      a.icon,
+                                      color: Colors.white70,
+                                      size: 18,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                    ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -210,15 +216,17 @@ class MenuTarget extends StatelessWidget {
 }
 
 class MenuButton extends StatelessWidget {
-  const MenuButton({super.key, required this.actions, this.color});
+  const MenuButton({super.key, required this.actions, this.color, this.size});
 
   final MenuActionsBuilder actions;
   final Color? color;
+  final double? size;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: 'More',
+      tooltip: context.l.more,
+      iconSize: size,
       icon: Icon(Icons.more_vert_rounded, color: color ?? Colors.white),
       onPressed: () {
         final box = context.findRenderObject()! as RenderBox;

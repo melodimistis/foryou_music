@@ -91,6 +91,96 @@ class ShapeBook {
       Path()..addRect(const Rect.fromLTRB(0.64, -0.035, 1, 0.035)),
     ]),
     ParticleShape.rose: _rose(),
+    ParticleShape.balloon: Path.combine(
+      PathOperation.difference,
+      _union([
+        Path()..addOval(const Rect.fromLTRB(-0.62, -1, 0.62, 0.42)),
+        Path()
+          ..moveTo(-0.14, 0.52)
+          ..lineTo(0, 0.36)
+          ..lineTo(0.14, 0.52)
+          ..close(),
+        Path()
+          ..moveTo(-0.03, 0.5)
+          ..quadraticBezierTo(0.14, 0.72, -0.03, 1)
+          ..lineTo(0.03, 1)
+          ..quadraticBezierTo(0.2, 0.72, 0.03, 0.5)
+          ..close(),
+      ]),
+      Path()..addOval(const Rect.fromLTRB(-0.42, -0.78, -0.24, -0.38)),
+    ),
+    ParticleShape.bee: _union([
+      Path.combine(
+        PathOperation.difference,
+        _union([
+          Path()..addOval(const Rect.fromLTRB(-0.62, -0.3, 0.62, 0.42)),
+          Path()..addOval(
+            Rect.fromCircle(center: const Offset(-0.72, 0.04), radius: 0.24),
+          ),
+          Path()
+            ..moveTo(0.55, -0.06)
+            ..lineTo(0.98, 0.08)
+            ..lineTo(0.55, 0.22)
+            ..close(),
+        ]),
+        _union([
+          Path()..addRect(const Rect.fromLTRB(-0.3, -0.5, -0.17, 0.6)),
+          Path()..addRect(const Rect.fromLTRB(0.04, -0.5, 0.17, 0.6)),
+          Path()..addRect(const Rect.fromLTRB(-0.52, -0.5, -0.46, 0.6)),
+        ]),
+      ),
+      Path()..addOval(const Rect.fromLTRB(-0.42, -0.98, 0.06, -0.24)),
+      Path()..addOval(const Rect.fromLTRB(-0.02, -0.86, 0.46, -0.22)),
+    ]),
+    ParticleShape.hexagon: Path.combine(
+      PathOperation.difference,
+      _hexagon(1),
+      _hexagon(0.68),
+    ),
+    ParticleShape.plane: _union([
+      Path()..addRRect(
+        RRect.fromLTRBR(-0.98, -0.13, 0.98, 0.13, const Radius.circular(0.13)),
+      ),
+      Path()
+        ..moveTo(-0.12, 0.05)
+        ..lineTo(0.24, 0.05)
+        ..lineTo(-0.34, 0.78)
+        ..lineTo(-0.5, 0.78)
+        ..close(),
+      Path()
+        ..moveTo(-0.06, -0.05)
+        ..lineTo(0.16, -0.05)
+        ..lineTo(-0.28, -0.56)
+        ..lineTo(-0.4, -0.56)
+        ..close(),
+      Path()
+        ..moveTo(-0.96, -0.06)
+        ..lineTo(-0.72, -0.06)
+        ..lineTo(-0.86, -0.52)
+        ..lineTo(-0.98, -0.52)
+        ..close(),
+    ]),
+    ParticleShape.magnet: Path.combine(
+      PathOperation.difference,
+      _union([
+        Path.combine(
+          PathOperation.intersect,
+          Path.combine(
+            PathOperation.difference,
+            Path()..addOval(
+              Rect.fromCircle(center: const Offset(0, -0.12), radius: 0.82),
+            ),
+            Path()..addOval(
+              Rect.fromCircle(center: const Offset(0, -0.12), radius: 0.4),
+            ),
+          ),
+          Path()..addRect(const Rect.fromLTRB(-1, -1, 1, -0.11)),
+        ),
+        Path()..addRect(const Rect.fromLTRB(-0.82, -0.12, -0.4, 0.95)),
+        Path()..addRect(const Rect.fromLTRB(0.4, -0.12, 0.82, 0.95)),
+      ]),
+      Path()..addRect(const Rect.fromLTRB(-1, 0.5, 1, 0.58)),
+    ),
     ParticleShape.pill: Path()
       ..addRRect(
         RRect.fromLTRBR(-1, -0.42, 1, 0.42, const Radius.circular(0.42)),
@@ -331,6 +421,20 @@ class ShapeBook {
     return path..close();
   }
 
+  static Path _hexagon(double r) {
+    final path = Path();
+    for (var k = 0; k < 6; k++) {
+      final a = k * math.pi / 3;
+      final p = Offset(math.cos(a), math.sin(a)) * r;
+      if (k == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        path.lineTo(p.dx, p.dy);
+      }
+    }
+    return path..close();
+  }
+
   static Path _rose() {
     final body = _union([
       Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 0.66)),
@@ -399,7 +503,12 @@ class ShapeBook {
   static const uprightTilt = 0.25;
 
   static bool upright(ParticleShape shape) =>
-      shape == ParticleShape.chat || shape == ParticleShape.flame;
+      shape == ParticleShape.chat ||
+      shape == ParticleShape.flame ||
+      shape == ParticleShape.balloon ||
+      shape == ParticleShape.bee ||
+      shape == ParticleShape.plane ||
+      shape == ParticleShape.magnet;
 
   static bool tumbles(ParticleShape shape) =>
       shape == ParticleShape.petal ||

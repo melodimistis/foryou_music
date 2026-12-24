@@ -1,0 +1,1787 @@
+{
+  "@@locale": "en",
+  "appTitle": "ForYou Music",
+  "settingsGeneral": "General",
+  "checkUpdatesTitle": "Check for updates",
+  "checkUpdatesBody": "Only asks GitHub if a new version exists. Nothing about you is sent.",
+  "smallUpdatesTitle": "Tell me about small updates",
+  "smallUpdatesBody": "Small updates only bring fixes and little extras, and you hear about each one once. Bigger updates are always shown.",
+  "hapticsTitle": "Haptic feedback",
+  "hapticsBody": "A light tap when you favourite, open a menu or jump by letter.",
+  "skipWelcomeTitle": "Skip welcome screen",
+  "skipWelcomeBody": "Open straight to Home, without the greeting.",
+  "yoru": "Yoru",
+  "yoruTileBody": "Your listening companion and its greetings.",
+  "neverChecked": "Never checked",
+  "checkedJustNow": "Last checked just now",
+  "checkedMinutesAgo": "Last checked {minutes} min ago",
+  "@checkedMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "checkedHoursAgo": "Last checked {hours} h ago",
+  "@checkedHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "checkedYesterday": "Last checked yesterday",
+  "checkedDaysAgo": "Last checked {days} days ago",
+  "@checkedDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "checkedOn": "Last checked {date}",
+  "@checkedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "checkNow": "Check now",
+  "downloadingUpdate": "Downloading update {percent}%",
+  "@downloadingUpdate": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "askingGithub": "Asking GitHub...",
+  "messagesPerDay": "{count, plural, =1{Once a day} other{{count} times a day}}",
+  "@messagesPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yoruMessagesTitle": "Messages from Yoru",
+  "yoruMessagesBody": "Little notes about your music. Written on your phone from your listening, never sent anywhere.",
+  "yoruMessagesOff": "Turn on Yoru to get messages.",
+  "howOften": "How often",
+  "languageTitle": "Language",
+  "languageSystem": "Same as device",
+  "navHome": "Home",
+  "navSearch": "Search",
+  "navLibraries": "Libraries",
+  "navSettings": "Settings",
+  "navAboutUs": "About Us",
+  "navLegal": "Legal",
+  "navCommitment": "Our Commitment",
+  "settingsAudioQuality": "Audio Quality",
+  "settingsStorage": "Storage",
+  "settingsHelp": "Help",
+  "play": "Play",
+  "pause": "Pause",
+  "next": "Next",
+  "previous": "Previous",
+  "more": "More",
+  "closeMenu": "Close menu",
+  "viewSongs": "Songs",
+  "viewAlbums": "Albums",
+  "viewArtists": "Artists",
+  "viewPlaylists": "Playlists",
+  "scanningMusic": "Scanning your music...",
+  "noSongsYet": "No songs yet",
+  "noAlbumYet": "No album yet",
+  "noArtistYet": "No artist yet",
+  "openStorage": "Open Storage",
+  "favourites": "Favourites",
+  "newPlaylist": "New playlist",
+  "librariesHeading": "Anything?",
+  "librariesSubheading": "See all your music here",
+  "recentlyAddedShelf": "Recently Added",
+  "sortName": "Name",
+  "sortArtist": "Artist",
+  "sortYear": "Year",
+  "sortRecentlyAdded": "Recently added",
+  "sortYourOrder": "Your order",
+  "sortRecentlyUpdated": "Recently updated",
+  "shuffleAll": "Shuffle all",
+  "back": "Back",
+  "empty": "Empty",
+  "songCount": "{count, plural, =1{1 song} other{{count} songs}}",
+  "@songCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumCount": "{count, plural, =1{1 album} other{{count} albums}}",
+  "@albumCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "artistCount": "{count, plural, =1{1 artist} other{{count} artists}}",
+  "@artistCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playlistCount": "{count, plural, =1{1 playlist} other{{count} playlists}}",
+  "@playlistCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addedToFavourites": "Added \"{title}\" to favourites",
+  "@addedToFavourites": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "removedFromFavourites": "Removed \"{title}\" from favourites",
+  "@removedFromFavourites": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "quotedTitle": "\"{title}\"",
+  "@quotedTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playNext": "Play next",
+  "willPlayNext": "{what} will play next",
+  "@willPlayNext": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "addToQueue": "Add to queue",
+  "addedToQueue": "Added {what} to the queue",
+  "@addedToQueue": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "exportM3u": "Export as .m3u",
+  "savedFile": "Saved {file}",
+  "@savedFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotSaveFile": "Could not save {file}",
+  "@couldNotSaveFile": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "favourite": "Favorite",
+  "unfavourite": "Unfavorite",
+  "addToPlaylist": "Add to Playlist",
+  "editNote": "Edit note",
+  "addNote": "Add note",
+  "delete": "Delete",
+  "addedSongsToFavourites": "Added {what} to favourites",
+  "@addedSongsToFavourites": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "removedSongsFromFavourites": "Removed {what} from favourites",
+  "@removedSongsFromFavourites": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "rename": "Rename",
+  "renamePlaylist": "Rename playlist",
+  "save": "Save",
+  "justThisAlbum": "Just this album",
+  "allAlbums": "All albums",
+  "allAlbumsRepeat": "All albums, repeat",
+  "chooseCoverImage": "Choose a cover image",
+  "changeCover": "Change cover",
+  "useOriginalCover": "Use original cover",
+  "backToOriginalCover": "Back to the original cover",
+  "couldNotOpenImages": "Could not open your images",
+  "coverUpdated": "Cover updated",
+  "imageTooLarge": "This image is too large (max 20 MB)",
+  "notAnImage": "This file is not an image we can show",
+  "couldNotSaveCover": "Could not save the cover",
+  "useCoverFor": "Use this cover for",
+  "coverAllSongs": "All songs in this album",
+  "coverAllSongsDetail": "Every song shows this cover",
+  "coverMissingOnly": "Only songs without a cover",
+  "coverMissingOnlyDetail": "Songs that already have a cover keep it",
+  "deletePlaylistTitle": "Delete \"{name}\"?",
+  "@deletePlaylistTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePlaylistBody": "Only the playlist is removed. Your music files stay untouched.",
+  "cancel": "Cancel",
+  "sortBy": "Sort by: {label}",
+  "@sortBy": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "noSongsHereYet": "No songs here yet",
+  "favouriteAll": "Favourite all",
+  "unfavouriteAll": "Unfavourite all",
+  "columnName": "Name",
+  "columnPlays": "Plays",
+  "shuffle": "Shuffle",
+  "pickGenrePlainTitles": "Genre spotlight: {x}\nMore {x}\nFrom your {x} shelf",
+  "@pickGenrePlainTitles": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickGenrePlainSubs": "{x} songs from your library\na mix of {x} you own\nsongs tagged {x}",
+  "@pickGenrePlainSubs": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickGenreYoruTitles": "A little more {x}\nFeeling {x} today?\n{x}, my pick for now",
+  "@pickGenreYoruTitles": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickGenreYoruSubs": "i dug these out of your {x} songs\ni think you will like this mix :)\ntrust me, these {x} ones fit right now",
+  "@pickGenreYoruSubs": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickArtistPlainTitles": "More from {x}\nKeep going with {x}\nAlso by {x}",
+  "@pickArtistPlainTitles": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickArtistPlainSubs": "based on your last played song\nother songs by {x} in your library\nbecause you just played {x}",
+  "@pickArtistPlainSubs": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickArtistYoruTitles": "More {x}?\nStill in a {x} mood?\nStay with {x} a bit",
+  "@pickArtistYoruTitles": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickArtistYoruSubs": "you just played {x}, so here is more\nthe other {x} songs miss you too\nnot done with {x} yet, right?",
+  "@pickArtistYoruSubs": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickFreshPlainTitles": "Not played yet\nWaiting for a first play\nStill unplayed",
+  "pickFreshPlainSubs": "songs you added but never played\nzero plays so far\ngive these a first listen",
+  "pickFreshYoruTitles": "Brand new to you\nNever played, never judged\nFirst listen, maybe?",
+  "pickFreshYoruSubs": "you added these but never pressed play\nthey have been waiting so patiently\nzero plays. lets change that?",
+  "pickDeepCutsPlainTitles": "Barely played\nDeep cuts\nPlayed once or twice",
+  "pickDeepCutsPlainSubs": "songs with only a play or two\nless played songs from your library\nworth another listen",
+  "pickDeepCutsYoruTitles": "Hidden gems\nOnes you barely know\nGive these another go",
+  "pickDeepCutsYoruSubs": "only played once or twice, so unfair\ni think these deserve more love\nyou skipped past these, but i did not",
+  "pickYearPlainTitles": "From {x}\nReleased in {x}\nThe {x} collection",
+  "@pickYearPlainTitles": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickYearPlainSubs": "songs from {x} in your library\ntagged with the year {x}\na look back at {x}",
+  "@pickYearPlainSubs": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickYearYoruTitles": "Back to {x}\nHello from {x}\nA trip to {x}",
+  "@pickYearYoruTitles": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickYearYoruSubs": "all of these came out in {x}\nwhat were you doing in {x}?\na little time travel never hurts",
+  "@pickYearYoruSubs": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "pickFavouritesPlainTitles": "Favourites on pause\nFavourites to revisit\nBack to your favourites",
+  "pickFavouritesPlainSubs": "favourites you have not played this week\nstarred songs resting for a while\nfrom your Favourites",
+  "pickFavouritesYoruTitles": "Your favourites miss you\nOld loves\nStarred, then forgotten?",
+  "pickFavouritesYoruSubs": "you starred them, remember? :)\nnot played this week, that is a crime\nthey are still your favourites, right?",
+  "unknownArtist": "Unknown artist",
+  "listComma": ", ",
+  "listAnd": " & ",
+  "lengthUnderMinute": "< 1 min",
+  "lengthMinutes": "{count, plural, =1{1 min} other{{count} mins}}",
+  "@lengthMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lengthHours": "{count, plural, =1{1 hr} other{{count} hrs}}",
+  "@lengthHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recentSearches": "Recent searches",
+  "clear": "Clear",
+  "remove": "Remove",
+  "forYouRightNow": "For you right now",
+  "browse": "Browse",
+  "kindSong": "Song · {artist}",
+  "@kindSong": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
+  "kindAlbum": "Album · {artist}",
+  "@kindAlbum": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
+  "kindArtist": "Artist",
+  "searchHint": "Hmm... Any idea?",
+  "searchTypeHint": "Type to find your rhythm...",
+  "searchNothingFound": "Nothing found for \"{query}\"",
+  "@searchNothingFound": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "greetMorning": "good morningg!\ndid you sleep well?\nlets start the day with some music :)\ndont forget your coffee, mate\nwhats playlist you wanna start with today?",
+  "greetAfternoon": "hows your day so far?\ntake a break and enjoy a song with me :D\ndont forget your lunch, buddy\nlets make this afternoon productive with some music",
+  "greetEvening": "the sun is going down, lets slow down with a song\ngolden hour needs a soundtrack, right?\nalmost done for today, keep going!\nhow was your day? tell me with a song",
+  "greetNight": "hello, hows your day?\nits okay, im here for you /patpat\nneed company? lets listen to some music together <3\ngood night, sleep well okayy?????\nis you find a good thing today?\ni would like to say that you did a good job today, keep it up friend!\ndont feel lonely, im here :3",
+  "homeAsAlways": "As always, mate?",
+  "homeEmptyLibrary": "Add a music folder from Libraries and your favourites will show up here.",
+  "homeEmptyPlays": "Play something and I will remember it here.",
+  "homeRecently": "Recently",
+  "homeContinue": "Continue your music?",
+  "homeArtistAlbums": "Artist Albums",
+  "homeBackToTop": "Out of content, back to top!",
+  "homeUsualTitle": "Usually at this hour",
+  "homeUsualSub": "what you tend to play around now",
+  "homeMissedTitle": "Long time no hear",
+  "homeMissedSub": "you used to love these",
+  "homeYoruPicksTitle": "Yoru picks for you",
+  "homeYourPlaylist": "Your Playlist",
+  "yoruHello": "Hello, Im Yoru. I will company you here while listening music.",
+  "yoruResting": "Yoru on rest mode right now, you can activate again in Yoru Setting.",
+  "yoruCompanyMe": "Yoru company me",
+  "yoruGenreQuestion": "What music you like to hear?",
+  "yoruCanSkip": "You can skip :)",
+  "yoruDone": "Yuhu!",
+  "weekdays": "Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday",
+  "msgHellos": "Got a song stuck in your head today?\nFive minutes, one song. You deserve a little break :)\nYour music is right here whenever you need it.\nHow was your day? Tell me with a song.\nQuiet day? Let's fill it with something you love.\nI picked nothing, you pick everything. Wanna play something?",
+  "msgMissYou": "Hey, it's been a while... I kept your songs warm for you TwT",
+  "msgWeekend": "It's {day}. No rush today, just \"{title}\" and you.",
+  "@msgWeekend": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "msgMorningGoTo": "Good morning! Start your {day} with \"{title}\", it's been your go-to lately.",
+  "@msgMorningGoTo": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "msgMorningReady": "Morning! \"{title}\" is ready when you are :)",
+  "@msgMorningReady": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "msgNostalgia": "Remember \"{title}\"? You used to play it a lot. Want to hear it again?",
+  "@msgNostalgia": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "msgLateNightPlaylist": "Still up? \"{name}\" is here to keep your midnight thoughts company.",
+  "@msgLateNightPlaylist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msgLateNightSong": "Can't sleep? \"{title}\" again, like always. I'll stay up too.",
+  "@msgLateNightSong": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "msgLyricSing": "\"{line}...\" Still stuck in your head? Let's sing \"{title}\" together.",
+  "@msgLyricSing": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "msgLyricHits": "\"{line}...\" Oof, that one hits. Play \"{title}\" with me?",
+  "@msgLyricHits": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "msgGuess": "Guess who's been on repeat this week? Starts with \"{initial}\"... Tap to find out :P",
+  "@msgGuess": {
+    "placeholders": {
+      "initial": {
+        "type": "String"
+      }
+    }
+  },
+  "notifChannelBody": "A few words from Yoru about your music",
+  "restore": "Restore",
+  "maximize": "Maximize",
+  "backToBar": "Back to bar",
+  "lyrics": "Lyrics",
+  "queue": "Queue",
+  "openPlayer": "Open player",
+  "repeatOff": "Repeat off",
+  "repeatAll": "Repeat all",
+  "repeatOne": "Repeat one",
+  "nothingPlaying": "Nothing is playing",
+  "hideTranslation": "Hide translation",
+  "showTranslation": "Show translation",
+  "hideRomanization": "Hide romanization",
+  "showRomanization": "Show romanization",
+  "translation": "Translation",
+  "outputPickerFailed": "Could not open the audio output picker",
+  "audioOutput": "Audio output",
+  "yoruKaraoke": "Karaoke together!",
+  "yoruListening": "Im listening with you...",
+  "yoruPaused": "Paused. Im still here.",
+  "upNext": "Up next",
+  "queueHint": "Drag to reorder, swipe left to remove.",
+  "queueHintPointer": "Drag the handle to reorder, right-click a song to remove it.",
+  "noLyrics": "No lyrics for this song yet.",
+  "noLyricsHint": "Put a .lrc file with the same name next to it.",
+  "artistGone": "This artist is no longer in your library",
+  "albumGone": "This album is no longer in your library",
+  "playlistGone": "This playlist was deleted",
+  "favouriteAllShort": "Favorite all",
+  "unfavouriteAllShort": "Unfavorite all",
+  "topSongs": "Top Songs",
+  "seeAll": "See all {count}",
+  "@seeAll": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "allSongs": "All songs",
+  "playlistEmptyHint": "Add songs with the + button on an album",
+  "removedTitle": "Removed \"{title}\"",
+  "@removedTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Undo",
+  "favouriteTitle": "Favourite",
+  "favouritesSubtitle": "Songs you starred",
+  "favouritesEmptyHint": "Star an album to fill this up",
+  "note": "Note",
+  "noteHint": "How does this song make you feel?",
+  "saveNote": "Save note",
+  "removeNote": "Remove note",
+  "create": "Create",
+  "playlistName": "Playlist name",
+  "addToPlaylistTitle": "Add to playlist",
+  "addedToPlaylist": "Added {what} to \"{name}\"",
+  "@addedToPlaylist": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyInPlaylist": "Already in \"{name}\"",
+  "@alreadyInPlaylist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistFallbackName": "playlist",
+  "tipClosePlayer": "Swipe down to close the player",
+  "tipSwipeCover": "Swipe the cover to change songs",
+  "tipSongMenuTouch": "Long press a song for more options",
+  "tipSongMenuPointer": "Right-click a song for more options",
+  "tipPlayOptionsTouch": "Long press Play or Shuffle for more ways to play",
+  "tipPlayOptionsPointer": "Right-click Play or Shuffle for more ways to play",
+  "later": "Later",
+  "open": "Open",
+  "promiseIntro": "ForYou Music is made for the songs you already have. Here is what that means for you.",
+  "promiseNoAccountTitle": "No account, no ads",
+  "promiseNoAccountBody": "Open the app and play. There is nothing to sign up for.",
+  "promiseLocalTitle": "Everything stays on this device",
+  "promiseLocalBody": "Your favourites, playlists and listening history never leave it. A song only goes out when you share it in a room, over your own Wi-Fi.",
+  "promiseFilesTitle": "Your files stay untouched",
+  "promiseFilesBody": "ForYou Music only reads your songs. It never changes or deletes them.",
+  "promiseTrackingTitle": "Nothing is tracked",
+  "promiseTrackingBody": "No analytics and no usage data. We never learn anything about you.",
+  "audioPermissionNeeded": "Audio permission is needed to read your music",
+  "chooseMusicFolder": "Choose your music folder",
+  "folderProtected": "That folder is protected. Try another one.",
+  "foundSongsIn": "Found {what} in \"{folder}\"",
+  "@foundSongsIn": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseFolderToHide": "Choose a folder to hide",
+  "pickFolderInside": "Pick a folder inside one of your music folders",
+  "hiddenFolder": "Hidden \"{name}\" from your library",
+  "@hiddenFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "musicFolders": "Music folders",
+  "musicFoldersBody": "ForYou Music only reads these folders. Your files are never changed or deleted.",
+  "addMusicFolder": "Add music folder",
+  "noFolderYet": "No folder yet. Add the folder where your music lives.",
+  "spaceAndHistory": "Space & history",
+  "scanAdded": "{count} new",
+  "@scanAdded": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanUpdated": "{count} updated",
+  "@scanUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanMoved": "{count} moved",
+  "@scanMoved": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "scanGone": "{count} gone",
+  "@scanGone": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "lastScanNothing": "Last scan: nothing changed",
+  "lastScan": "Last scan: {parts}",
+  "@lastScan": {
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFolderTitle": "Remove \"{name}\"?",
+  "@removeFolderTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFolderBody": "Its songs disappear from ForYou Music, together with their play history. The files on your device stay untouched.",
+  "removedFolder": "Removed \"{name}\" from your library",
+  "@removedFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "folderUnavailable": "Unavailable · {count} songs kept",
+  "@folderUnavailable": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "rescan": "Rescan",
+  "cloudHint": "Music on Google Drive? Sync it to a folder on this device first. Learn more in Help.",
+  "clearCoverCacheTitle": "Clear cover cache?",
+  "clearCoverCacheBody": "Saved covers are deleted, then rebuilt from your music files with a rescan. Covers of unavailable folders come back when the folder does.",
+  "coversRebuilt": "Covers rebuilt from your files",
+  "waitForScan": "Wait for the scan to finish",
+  "coverCache": "Cover cache",
+  "bytesUsed": "{size} used",
+  "@bytesUsed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "measuring": "Measuring...",
+  "resetHistoryTitle": "Reset play history?",
+  "resetHistoryBody": "Play counts, last played times, listening hours and skips are cleared, so Home starts fresh. Favourites, playlists and notes stay.",
+  "reset": "Reset",
+  "historyCleared": "Play history cleared",
+  "playHistory": "Play history",
+  "playHistoryBody": "Play counts, listening hours and skips that shape Home.",
+  "off": "Off",
+  "underSeconds": "Under {seconds} seconds",
+  "@underSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "hideShortAudio": "Hide short audio",
+  "hideFromLibrary": "Hide from library",
+  "hideFromLibraryBody": "Keep voice notes, ringtones and recordings out of your music.",
+  "filesHidden": "{count, plural, =1{1 file is hidden. They stay on your device.} other{{count} files are hidden. They stay on your device.}}",
+  "@filesHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shortAudio": "Short audio",
+  "unlessAlbum": "{label}, unless it belongs to an album",
+  "@unlessAlbum": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceNotesTitle": "Voice notes and recordings",
+  "voiceNotesBody": "Folders like WhatsApp Voice Notes, Recordings and Ringtones",
+  "showAgain": "Show again",
+  "hideAFolder": "Hide a folder",
+  "crossfadeSeconds": "{count, plural, =1{1 second} other{{count} seconds}}",
+  "@crossfadeSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gaplessTitle": "Gapless playback",
+  "gaplessBody": "Always on. The next song is ready before the current one ends, so there is no silence in between. Songs that follow each other on the same album never crossfade, so live albums and mixes flow as they were made.",
+  "softPlayTitle": "Soft play and pause",
+  "softPlayBody": "Always on. Music fades in when you press play and fades out when you pause. Unplugging your headphones stops it right away.",
+  "audioFilesUntouchedBody": "The equalizer and volume normalization only change how songs sound while they play. With both off, ForYou Music plays your files exactly as they are.",
+  "crossfade": "Crossfade",
+  "crossfadeBody": "When a song ends, it fades out while the next one fades in.",
+  "eqUnsupported": "Not available on this device",
+  "eqOn": "On, {preset}",
+  "@eqOn": {
+    "placeholders": {
+      "preset": {
+        "type": "String"
+      }
+    }
+  },
+  "eqFailed": "Could not start on this device",
+  "equalizer": "Equalizer",
+  "volumeNormalization": "Volume normalization",
+  "normOff": "Off",
+  "normOffDetail": "Every song plays at the volume it was made with.",
+  "normTrack": "Per song",
+  "normTrackDetail": "Each song is matched to the same loudness.",
+  "normAlbum": "Per album",
+  "normAlbumDetail": "Albums are matched to each other, but quiet and loud songs inside an album stay as the artist intended.",
+  "gainCoverageNone": "Uses the volume info saved inside your songs.",
+  "gainCoverageZero": "None of your {total} songs carry volume info yet, so this changes nothing for now.",
+  "@gainCoverageZero": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "gainCoverageSome": "{tagged} of {total} songs carry volume info. The others play as they are.",
+  "@gainCoverageSome": {
+    "placeholders": {
+      "tagged": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "normalizationBody": "Loud songs are turned down so you do not have to reach for the volume between songs. {coverage}",
+  "@normalizationBody": {
+    "placeholders": {
+      "coverage": {
+        "type": "String"
+      }
+    }
+  },
+  "presetFlat": "Flat",
+  "presetBass": "Bass",
+  "presetVocal": "Vocal",
+  "presetTreble": "Treble",
+  "presetLateNight": "Late night",
+  "presetCustom": "Custom",
+  "chooseEqFile": "Choose a ParametricEQ.txt file",
+  "eqStatusOff": "Off. Music plays exactly as it is.",
+  "eqStatusOn": "On",
+  "eqStatusFailed": "Could not start on this device. Music keeps playing without it.",
+  "eqMaxFilters": "A preset holds up to {count} filters",
+  "@eqMaxFilters": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "eqResetTitle": "Reset the equalizer?",
+  "eqResetBody": "Your unsaved changes are removed and the sound goes back to flat. Saved presets stay.",
+  "savedName": "Saved \"{name}\"",
+  "@savedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePresetTitle": "Delete \"{name}\"?",
+  "@deletePresetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePresetBody": "The preset is removed. The sound you hear now does not change.",
+  "deletedName": "Deleted \"{name}\"",
+  "@deletedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotOpenFile": "Could not open that file",
+  "notEqFile": "That does not look like a ParametricEQ.txt file",
+  "noFiltersFound": "No filters found. Choose the ParametricEQ.txt file from AutoEq.",
+  "importedFilters": "{count, plural, =1{Imported 1 filter} other{Imported {count} filters}}",
+  "@importedFilters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filtersLeftOut": ", {count} left out",
+  "@filtersLeftOut": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "eqUnsupportedBody": "The equalizer needs Android 9 or newer. It is not available on Linux or Windows yet. Music plays exactly as it is.",
+  "eqFlatHint": "Flat. Add a filter or pick a preset to shape the sound.",
+  "eqHeadroom": "Volume lowered by {db} dB so the boost does not distort.",
+  "@eqHeadroom": {
+    "placeholders": {
+      "db": {
+        "type": "String"
+      }
+    }
+  },
+  "eqDragHint": "Drag a point, or tap it to fine-tune below.",
+  "eqFiltersFull": "{count} of {count} filters",
+  "@eqFiltersFull": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "addFilter": "Add filter",
+  "importAutoEq": "Import AutoEq",
+  "saveAsPreset": "Save as preset",
+  "eqHowTitle": "How it works",
+  "eqHowBody": "Each filter raises or lowers one part of the sound. Peak shapes the area around its frequency, low shelf everything below it and high shelf everything above it. Q sets how wide a filter reaches: a lower Q is wider and gentler.",
+  "eqBoostTitle": "Why a boost lowers the volume",
+  "eqBoostBody": "When you raise part of the sound, the whole song is turned down by the same amount so loud moments do not distort. Lowering what you have too much of keeps the volume up.",
+  "eqHeadphonesTitle": "Headphone profiles",
+  "eqHeadphonesBody": "AutoEq publishes tuning profiles for thousands of headphones. Download the ParametricEQ.txt file for yours, tap Import AutoEq and choose it. Long press a saved preset to delete it.",
+  "filterPeak": "Peak",
+  "filterLowShelf": "Low shelf",
+  "filterHighShelf": "High shelf",
+  "filterOff": "{type}, off",
+  "@filterOff": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "filterNumber": "Filter {number}",
+  "@filterNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFilter": "Remove filter",
+  "frequency": "Frequency",
+  "gain": "Gain",
+  "set": "Set",
+  "presetName": "Preset name",
+  "presetNeedsName": "Give the preset a name.",
+  "presetNameTooLong": "Keep the name under {count} characters.",
+  "@presetNameTooLong": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "presetNameBuiltIn": "\"{name}\" is already used by a built-in preset.",
+  "@presetNameBuiltIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presetLimit": "You can keep up to {count} presets. Delete one first.",
+  "@presetLimit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "helpGroup0": "Getting started",
+  "helpQ0_0": "How do I add my music?",
+  "helpA0_0": "Go to Settings > Storage and tap \"Add music folder\". Pick the folder where your songs live. ForYou Music scans it and every folder inside it.",
+  "helpQ0_1": "Which formats are supported?",
+  "helpA0_1": "MP3, FLAC, WAV, OGG, OPUS, M4A and AAC.",
+  "helpQ0_2": "Why was my folder refused?",
+  "helpA0_2": "A folder that sits inside another added folder, or that contains one, is refused so the same songs are not counted twice. Add the outer folder only.",
+  "helpQ0_3": "My music is on Google Drive or another cloud.",
+  "helpA0_3": "ForYou Music only plays files on this device. Sync or download the music to a folder on your device first, then add that folder.",
+  "helpGroup1": "Playing",
+  "helpQ1_0": "How do I play a song next or add it to the queue?",
+  "helpA1_0": "Long press a song, album, artist or playlist, or tap its three dots, and choose Play next or Add to queue. In the player, the queue button shows what is coming up: drag the handle to reorder and swipe left to remove a song.",
+  "helpA1_0Pointer": "Right-click a song, album, artist or playlist, or click its three dots, and choose Play next or Add to queue. In the player, the queue button shows what is coming up: drag the handle to reorder and right-click a song to remove it.",
+  "helpQ1_1": "How do I play all my albums in a row?",
+  "helpA1_1": "Open an album and long press Play or Shuffle. Choose All albums to keep going through your albums, or All albums, repeat to start over at the end. A tap on Play or Shuffle plays only that album or playlist and stops at the end.",
+  "helpQ1_2": "What do the numbers under the artist mean?",
+  "helpA1_2": "They describe the song file: its format, bit depth, sample rate and bitrate, like FLAC · 24-bit · 96 kHz · 2428 kbps. Bit depth is shown for FLAC only. It is the quality of the file, not what reaches your headphones.",
+  "helpQ1_3": "Can I write a note on a song?",
+  "helpA1_3": "Yes. Choose Add note from the song menu and write how the song makes you feel, or who it reminds you of. The note shows under the title in the player, and a small note icon marks the song in Songs. Tap the note in the player to change or remove it. Notes stay on this device.",
+  "helpQ1_4": "How do I turn on crossfade?",
+  "helpA1_4": "Go to Settings > Audio Quality and slide Crossfade to the length you like, up to 12 seconds. Songs that follow each other on the same album keep playing without a gap instead, so live albums and mixes stay as they were made.",
+  "helpQ1_5": "Can I use my playlists in another player?",
+  "helpA1_5": "Yes. Open a playlist or Favourites, tap the three dots and choose Export as .m3u. Pick where to save it. The file lists where each song is on this device, so it works in players on the same device, like VLC or Poweramp.",
+  "helpQ1_6": "What is \"Usually at this hour\" on Home?",
+  "helpA1_6": "Songs you often play around this time of day. It appears after you have listened for a while. Songs you keep skipping are left out of the suggestions on Home.",
+  "helpGroup2": "Sound",
+  "helpQ2_0": "How do I use the equalizer?",
+  "helpA2_0": "Go to Settings > Audio Quality > Equalizer and turn it on. Pick a preset, or tap Add filter and drag its point on the graph: left and right picks the part of the sound, up and down makes it louder or quieter. Save as preset keeps your own tuning. The equalizer needs Android 9 or newer and is not available on Linux yet.",
+  "helpQ2_1": "Can I use a headphone profile from AutoEq?",
+  "helpA2_1": "Yes. Download the ParametricEQ.txt file for your headphones from the AutoEq project, then tap Import AutoEq in the equalizer and choose it. Tap Save as preset to keep it.",
+  "helpQ2_2": "Why does the music get quieter when I boost something?",
+  "helpA2_2": "Raising one part of the sound could push it past the loudest level a song can have, which sounds harsh and distorted. To prevent that, the whole song is turned down by the size of the biggest boost. Turn your device volume up to make up for it.",
+  "helpQ2_3": "What does volume normalization do?",
+  "helpA2_3": "It keeps loud songs from jumping out, using the volume info (ReplayGain) saved inside your songs. Choose Per song or Per album in Settings > Audio Quality. Loud songs are turned down; nothing is turned up, so the sound never distorts.",
+  "helpQ2_4": "Volume normalization does not change anything.",
+  "helpA2_4": "Songs without volume info play as they are, and many downloaded files do not have it. You can add it on a computer with a tagging tool such as foobar2000 or rsgain, then rescan in Settings > Storage. It is read from MP3, FLAC, OGG and OPUS files; M4A, AAC and WAV are not supported yet.",
+  "helpGroup3": "Messages from Yoru",
+  "helpQ3_0": "Why does Yoru send me notifications?",
+  "helpA3_0": "Yoru sends one to three short messages a day about your music, like a song you haven't heard in a while or a line from your favourite lyrics. Tap one to play what it talks about. They are made on your phone; nothing is sent anywhere.",
+  "helpQ3_1": "How do I change or stop them?",
+  "helpA3_1": "Settings > General > Messages from Yoru. Choose how often, or turn them off. Turning Yoru off stops them too.",
+  "helpQ3_2": "I didn't get a message.",
+  "helpA3_2": "Android may delay messages to save battery, and stops them if the app is force stopped or put in Deep sleeping apps on Samsung. Opening ForYou Music schedules them again.",
+  "helpGroup4": "Lyrics & covers",
+  "helpQ4_0": "How do I get lyrics?",
+  "helpA4_0": "Put a .lrc file with the same name next to the song, for example \"Song.mp3\" and \"Song.lrc\", or embed the lyrics in the song tags. Timed lyrics scroll along with the music.",
+  "helpQ4_1": "Can lyrics show romanization or a translation?",
+  "helpA4_1": "Yes. In a .lrc file, give the extra line the same time as the original line, right below it. ForYou Music shows it smaller, under the lyric, for example \"[00:16.00]사랑해\" followed by \"[00:16.00]saranghae\". Some .lrc files already carry a translation and romanization for every line; they show up too. Tap the translate button below the lyrics to show or hide them.",
+  "helpQ4_2": "How do I get word-by-word highlighting?",
+  "helpA4_2": "Use the enhanced .lrc format, where each word has its own time, like \"[00:12.00]<00:12.00>Hello <00:12.40>world\". ForYou Music lights up each word as it is sung.",
+  "helpQ4_3": "Where do covers come from?",
+  "helpA4_3": "From the picture inside the song tags. If there is none, ForYou Music looks for cover.jpg, folder.jpg or front.jpg in the song folder.",
+  "helpQ4_4": "Can I use my own cover?",
+  "helpA4_4": "Yes. Choose Change cover in the menu of a song, album, artist or playlist, and pick a picture. For an album, choose whether it goes on every song or only on songs without a cover. Use original cover brings the old one back. Your music files are never changed.",
+  "helpQ4_5": "Can ForYou Music download lyrics or covers?",
+  "helpA4_5": "No. Nothing is downloaded from the internet. Everything comes from your own files.",
+  "helpGroup5": "Your library",
+  "helpQ5_0": "What does \"Unavailable\" mean?",
+  "helpA5_0": "The folder of that song cannot be reached right now, for example when an SD card is removed. The song, its favourite and its play history are kept and come back when the folder does.",
+  "helpQ5_1": "Some audio files don't show up.",
+  "helpA5_1": "ForYou Music hides voice notes, recordings and ringtones so they don't mix with your music: clips under 30 seconds that don't belong to an album, and folders like WhatsApp Voice Notes or Recordings. Change this, or hide more folders, in Settings > Storage > Hide from library.",
+  "helpQ5_2": "I moved some files. Did I lose my history?",
+  "helpA5_2": "No. When a song is moved to another place inside your added folders, ForYou Music recognises it on the next scan and keeps its play count, favourite and playlists.",
+  "helpQ5_3": "Why can't I delete songs from the app?",
+  "helpA5_3": "ForYou Music only reads your files and never changes or deletes them. To remove a song, delete it with your file manager, then rescan in Settings > Storage.",
+  "helpQ5_4": "How are songs with more than one artist listed?",
+  "helpA5_4": "A song by \"A feat. B\" shows up on the pages of both A and B, and no new artist is made for the pair. Names after feat., ft. or featuring, in the artist or in the title, always count. Names joined with & or a comma are only split when each of them is already an artist in your library, so a band like \"Simon & Garfunkel\" stays together.",
+  "helpGroup6": "Updates",
+  "helpQ6_0": "How do updates work?",
+  "helpA6_0": "ForYou Music asks GitHub once a day whether a new version exists. On Android, tap Update on the card and it downloads the new version and opens the installer for you. On Linux, it takes you to the GitHub Releases page.",
+  "helpQ6_1": "Android asks me to allow installing apps.",
+  "helpA6_1": "That happens once, the first time you update. Allow ForYou Music in the screen Android shows, go back, and the installer continues. You can turn the permission off again at any time.",
+  "helpQ6_2": "It says \"Could not reach GitHub\".",
+  "helpA6_2": "Some home Wi-Fi routers sometimes fail to find GitHub. Switch to another network, like mobile data, and tap Check now again in Settings > General. If it keeps happening on your Wi-Fi, set Private DNS on your phone to dns.google.",
+  "helpQ6_3": "The update says \"App not installed\".",
+  "helpA6_3": "Only official builds from GitHub Releases can update each other. If you installed ForYou Music from somewhere else, uninstall it first, then install the version from GitHub. Uninstalling clears your favourites, playlists and play history.",
+  "helpGroup7": "Troubleshooting",
+  "helpQ7_0": "The screen changed while a song was playing.",
+  "helpA7_0": "A few songs come with a little surprise from the developer. It ends when the song does. Double tap anywhere to stop it sooner.",
+  "helpQ7_1": "Android: music stops when the screen turns off.",
+  "helpA7_1": "Some phones put apps to sleep to save battery. On Samsung, open Settings > Battery > Background usage limits and remove ForYou Music from \"Sleeping apps\". On other phones, set its battery usage to \"Unrestricted\".",
+  "helpQ7_2": "Linux: no sound or the app does not start.",
+  "helpA7_2": "ForYou Music needs libmpv to play audio, and the AppImage needs libfuse2. Install both with your package manager. Media keys and desktop controls work through MPRIS.",
+  "appInfoCopied": "App info copied. Paste it into your report",
+  "reportProblem": "Report a problem",
+  "reportProblemBody": "Found a bug or have an idea? Open an issue on GitHub and include your app info, it helps a lot.",
+  "openGithubIssues": "Open GitHub Issues",
+  "copyAppInfo": "Copy app info",
+  "copyAppInfoDetail": "Version, platform and OS version",
+  "stillNeedHelp": "Still need help?",
+  "contactDeveloper": "If you need help, contact the developer on Telegram.",
+  "@contactDeveloper": {},
+  "communityTitle": "Become part of Yoru's family",
+  "@communityTitle": {},
+  "communityBody": "Talk about music, share your ideas and meet other people who listen with Yoru.",
+  "@communityBody": {},
+  "communityDetail": "Community on Telegram",
+  "@communityDetail": {},
+  "continueLabel": "Continue",
+  "startListening": "Start listening",
+  "tagline": "A music player for the music you already own.",
+  "motto": "For You, By You and All Yours!",
+  "getStarted": "Get started",
+  "ourPromise": "Our promise to you",
+  "onboardUpdatesBody": "Once a day, ForYou Music asks GitHub whether a new version is out. This is its only connection to the internet. You can change it later in Settings > General.",
+  "readFullStatement": "Read the full statement",
+  "addAnotherFolder": "Add another folder",
+  "bringYourMusic": "Bring your music",
+  "bringMusicBody": "Pick the folder that holds your songs. Folders inside it are included too, so pick the outer one.",
+  "bringMusicCloud": "Music on Google Drive or another cloud needs to be downloaded to this device first.",
+  "lookingForSongs": "Looking for songs...",
+  "onboardNoFolder": "No folder yet. You can also add one later in Settings > Storage.",
+  "meetYoru": "Meet Yoru",
+  "meetYoruBody": "Yoru is a small companion that greets you and listens along. Now and then it sends a short message about your own music, like a song you haven't heard in a while.",
+  "yoruGreets": "Greets you when the app opens.",
+  "onboardMessagesBody": "One to three a day. Written on your phone, never sent anywhere. Android will ask to allow notifications.",
+  "legalEnglishNote": "This is a translation. If it differs from the English version, the English version applies.",
+  "legalDataTitle": "Your data stays with you",
+  "legalDataBody": "ForYou Music has no account, no analytics and no ads. Your library, favourites, playlists, song notes and play history (including the hours you listen and the songs you skip) are stored only on this device. There is no ForYou server, so nothing is ever sent to us. A song leaves this device only when you share it in a room (see below).",
+  "legalInternetTitle": "Internet connection",
+  "legalInternetBody": "The only internet connection ForYou Music makes is to GitHub: to ask whether a new version exists and, on Android, to download it when you tap Update. It sends nothing about you or your music. You can turn the daily check off in Settings > General. Lyrics and covers are never downloaded; they come from your own files.",
+  "legalYoruBody": "On Android, Yoru can send you a few notifications a day about your music, and one if you haven't opened the app for a month. They are written on your phone from your own library and listening, scheduled on your phone, and never sent through any server. Turn them off in Settings > General, or by turning Yoru off.",
+  "legalPermissionsTitle": "Permissions",
+  "legalPermissionsBody": "On Android, ForYou Music asks to read your audio files, so it can play the folders you choose. It keeps playing in the background with a media notification, so you can control it from the lock screen or your headphones. It asks to show notifications for the player and for messages from Yoru, and to know when the phone restarts so those messages stay scheduled. To update itself, it asks Android once for permission to install apps, and you still confirm every update in the system installer. While you are in a room, it keeps the phone and the Wi-Fi awake so the music stays in step, and shows a notification for as long as that lasts. It never changes or deletes your files.",
+  "legalLicenseTitle": "License",
+  "legalLicenseBody": "ForYou Music is free software, licensed under the GNU General Public License version 3 only (GPL-3.0-only). You may use, study, share and change it under the terms of that license. The full source code is available on GitHub.",
+  "readGplLicense": "Read the GPL-3.0 license",
+  "sourceCode": "Source code",
+  "legalNameTitle": "Name, logo and Yoru",
+  "legalNameBody": "The ForYou Music name, its logo and the Yoru character are not covered by the GPL. They belong to melodimistis. Forks are welcome, but please give them a different name and logo.",
+  "legalWarrantyTitle": "No warranty",
+  "legalWarrantyBody": "ForYou Music is provided as is, without any warranty, to the extent permitted by law. See sections 15 and 16 of the GPL for details.",
+  "thirdPartyLicenses": "Third-party licenses",
+  "legalThirdPartyBody": "ForYou Music uses open source packages and the Inter, Galmuri, Jacquard 24, Meie Script and Young Serif fonts, each under its own license.",
+  "viewThirdPartyLicenses": "View third-party licenses",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "versionPlain": "Version",
+  "aboutBody": "A music player for the music you already own. No account, no streaming, no ads. Just your folders, your favourites and your history, kept on your device and shaped around how you listen.",
+  "aboutYoruBody": "Yoru is the little companion who listens along with you, greets you when you open the app and picks songs you might have missed.",
+  "comingSomeday": "Coming someday",
+  "comingSomedayBody": "Support for your own music server, so the library you host at home can play here too. No promises on the date.",
+  "links": "Links",
+  "releases": "Releases",
+  "releasesDetail": "Downloads and release notes",
+  "issues": "Issues",
+  "issuesDetail": "Report a bug or suggest an idea",
+  "developedBy": "Develop & Maintenance with {name}",
+  "@developedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "freeSoftware": "Free software under the GPL-3.0-only license.",
+  "commitmentConnectionTitle": "One internet connection, and you choose",
+  "commitmentConnectionBody": "Once a day ForYou Music asks GitHub whether a new version is out. It sends nothing about you. Turn it off in Settings > General.",
+  "licensesIntro": "ForYou Music is built on the work of these open source projects. Thank you to everyone behind them. {count} packages.",
+  "@licensesIntro": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "licenseCount": "{count, plural, =1{1 license} other{{count} licenses}}",
+  "@licenseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "upToDate": "You are on the latest version",
+  "githubUnreachable": "Could not reach GitHub. Try again, or switch to another network",
+  "smallUpdateMessage": "ForYou Music {version} is a small update with fixes and little extras{size}. Update whenever you like.",
+  "@smallUpdateMessage": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "bigUpdateMessage": "ForYou Music {version} brings bigger changes{size}.",
+  "@bigUpdateMessage": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCanInstall": "{what} Tap Update to download it and install it over this version.",
+  "@updateCanInstall": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "updateFromGithub": "{what} Download it from GitHub Releases.",
+  "@updateFromGithub": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "smallUpdate": "Small update",
+  "updateAvailable": "Update available",
+  "skipThisVersion": "Skip this version",
+  "update": "Update",
+  "downloadingVersion": "Downloading ForYou Music {version}",
+  "@downloadingVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadFailed": "Download failed. Check your connection and try again",
+  "retry": "Retry",
+  "updateDownloaded": "Update downloaded. Opening the installer",
+  "installerFailed": "Could not open the installer",
+  "linkCopied": "Could not open it, so the link is copied instead",
+  "exportPlaylist": "Export playlist",
+  "folderOverlaps": "This folder overlaps with the source \"{name}\"",
+  "@folderOverlaps": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playbackChannel": "Playback",
+  "playbackChannelBody": "Now playing controls",
+  "couldNotPlay": "Could not play \"{title}\"",
+  "@couldNotPlay": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruSongsAny": "You have a good taste you know?\nevery song here has a story, right?\nwhich one are we playing first?",
+  "@yoruSongsAny": {},
+  "yoruSongsFresh": "{count} songs here have never been played\nyou still have {count} songs you never pressed play on\n{count} unplayed songs, a new favourite might be hiding",
+  "@yoruSongsFresh": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruSongsFew": "{count} songs only got a play or two\n{count} songs you barely know, give them another go?",
+  "@yoruSongsFew": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruSongsTop": "\"{title}\" is your most played, {count} times :3\n{count} plays of \"{title}\", still not tired?\n\"{title}\" again? i know, i know",
+  "@yoruSongsTop": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruSongsTotal": "{count} songs, and every one of them is yours\n{count} songs in here, that is a lot of feelings",
+  "@yoruSongsTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruAlbumsAny": "Wow, you have a lot of albums here. Whats your favorite?\nan album is a whole mood, pick one?\nfront to back, like the artist meant it",
+  "@yoruAlbumsAny": {},
+  "yoruAlbumsNew": "\"{title}\" just arrived, have you heard it yet?\nnew in: \"{title}\". first listen together?",
+  "@yoruAlbumsNew": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruAlbumsTop": "\"{title}\" is the album you come back to most\nyou really love \"{title}\", huh?",
+  "@yoruAlbumsTop": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruAlbumsYear": "your shelf has a lot of {year} in it\n{year} must have been a good year for you",
+  "@yoruAlbumsYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruAlbumsTotal": "{count} albums, that is a proper collection\n{count} albums! which one is the comfort one?",
+  "@yoruAlbumsTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruArtistsAny": "Tell me your favorite artist! I wanna hear them song with you\nwho are we visiting today?\nso many voices, pick one?",
+  "@yoruArtistsAny": {},
+  "yoruArtistsTop": "{name} keeps you company the most\n{name} again? you two are close huh",
+  "@yoruArtistsTop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruArtistsMissed": "{name} has not played in a while, you know\nremember {name}? they miss you a little",
+  "@yoruArtistsMissed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruArtistsTotal": "{count} artists live here with you\n{count} artists, a whole festival lineup",
+  "@yoruArtistsTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruPlaylistsAny": "What your mood today?\na playlist for every feeling, right?\nwhich mood are we in?",
+  "@yoruPlaylistsAny": {},
+  "yoruPlaylistsNone": "no playlists yet, shall we make one?\nyour first playlist is waiting to happen",
+  "@yoruPlaylistsNone": {},
+  "yoruPlaylistsEdited": "you were just tinkering with \"{name}\" huh\n\"{name}\" got some new love lately",
+  "@yoruPlaylistsEdited": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruPlaylistsBig": "\"{name}\" has {count} songs, that is a long ride\n{count} songs in \"{name}\", shuffle it?",
+  "@yoruPlaylistsBig": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruPlaylistsRested": "your favourites have not played this week\nyour favourites are resting, wake them up?",
+  "@yoruPlaylistsRested": {},
+  "yoruFavouritesAny": "the ones you love, all in one place\nyour little treasure box\nevery star here means something",
+  "@yoruFavouritesAny": {},
+  "yoruFavouritesEmpty": "star a song you love and it lands here\nstill empty, which song deserves the first star?",
+  "@yoruFavouritesEmpty": {},
+  "yoruFavouritesNewest": "your newest star went to \"{title}\"\n\"{title}\" just joined the favourites :)",
+  "@yoruFavouritesNewest": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruFavouritesCount": "{count} songs you love\n{count} stars so far, and counting",
+  "@yoruFavouritesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruFavouritesRested": "not played this week, that is a crime\ni kept them warm for you",
+  "@yoruFavouritesRested": {},
+  "yoruMissedAny": "you used to love these\nthey are still good, promise",
+  "@yoruMissedAny": {},
+  "yoruMissedDays": "some of these last played {count} days ago\n{count} days without these, too long",
+  "@yoruMissedDays": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruMissedMonths": "some of these waited {count} months for you\n{count} months! welcome back to these",
+  "@yoruMissedMonths": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruUsualAny": "what you tend to play around now\nyour usual for this time of day",
+  "@yoruUsualAny": {},
+  "yoruUsualHour": "around {hour}:00 you usually play these\nit is {hour} o'clock, so, these?",
+  "@yoruUsualHour": {
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      }
+    }
+  },
+  "yoruPicksAny": "picked just for you\ni chose these with you in mind",
+  "@yoruPicksAny": {},
+  "yoruPicksGenres": "because you like {genres}\nyou said {genres}, so here we go\na little {genres} for you",
+  "@yoruPicksGenres": {
+    "placeholders": {
+      "genres": {
+        "type": "String"
+      }
+    }
+  },
+  "pickTimeMorning": "a little something to start the morning\nmorning picks, coffee optional",
+  "@pickTimeMorning": {},
+  "pickTimeAfternoon": "for the afternoon slump\na little lunch break soundtrack",
+  "@pickTimeAfternoon": {},
+  "pickTimeEvening": "while the sun goes down\ngolden hour picks",
+  "@pickTimeEvening": {},
+  "pickTimeNight": "late night, just us\nuntil you fall asleep",
+  "@pickTimeNight": {},
+  "pickTimeWeekend": "weekend, no rush\nslow weekend picks",
+  "@pickTimeWeekend": {},
+  "translationFromFile": "From the lyrics file",
+  "@translationFromFile": {},
+  "detachPlayer": "Open in its own window",
+  "@detachPlayer": {},
+  "dockPlayer": "Back to the main window",
+  "@dockPlayer": {},
+  "windowMinimize": "Minimize",
+  "@windowMinimize": {},
+  "windowClose": "Close",
+  "@windowClose": {},
+  "windowSystemFrameTitle": "Use system window frame",
+  "@windowSystemFrameTitle": {},
+  "windowSystemFrameBody": "Use your desktop's own title bar and borders. Takes effect after you reopen the app.",
+  "@windowSystemFrameBody": {},
+  "playerOnTopTitle": "Keep Player on top",
+  "@playerOnTopTitle": {},
+  "playerOnTopBody": "The Player window stays above other apps. On Wayland, the app opens in X11 mode so this can work.",
+  "@playerOnTopBody": {},
+  "playerInWindow": "Playing in its own window",
+  "@playerInWindow": {},
+  "windowReopenToApply": "Close and reopen the app to apply this.",
+  "@windowReopenToApply": {},
+  "playerOnTopUnsupported": "Your desktop doesn't support keeping a window on top yet, so this has no effect here.",
+  "@playerOnTopUnsupported": {},
+  "room": "On Air",
+  "@room": {},
+  "roomHeadline": "Listen together",
+  "@roomHeadline": {},
+  "roomHeadlineBody": "With anyone on the same Wi-Fi.",
+  "@roomHeadlineBody": {},
+  "roomNearby": "Around you",
+  "@roomNearby": {},
+  "roomOf": "{name}'s room",
+  "@roomOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomPeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "@roomPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roomEnter": "Join",
+  "@roomEnter": {},
+  "roomNone": "No rooms yet. When a friend opens one on this Wi-Fi, it shows up here.",
+  "@roomNone": {},
+  "roomOffline": "Connect to Wi-Fi first",
+  "@roomOffline": {},
+  "roomOfflineBody": "A room lives inside one Wi-Fi. A phone's hotspot works too, no internet needed.",
+  "@roomOfflineBody": {},
+  "roomOwnTitle": "Or open your own room",
+  "@roomOwnTitle": {},
+  "roomOwnBody": "Friends ask to join and you let them in. After that, everyone can share songs and control the music.",
+  "@roomOwnBody": {},
+  "roomOpen": "Open a room",
+  "@roomOpen": {},
+  "roomMyName": "Your name in the room",
+  "@roomMyName": {},
+  "roomLobbyNote": "ForYou only looks for rooms while this page is open. It all stays on the Wi-Fi, nothing goes over the internet.",
+  "@roomLobbyNote": {},
+  "roomAsking": "Waiting for {name} to let you in",
+  "@roomAsking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomKnocking": "Knocking…",
+  "@roomKnocking": {},
+  "roomNotShown": "Don't see the room?",
+  "@roomNotShown": {},
+  "roomAddress": "Room address",
+  "@roomAddress": {},
+  "roomAddressBody": "Some Wi-Fi networks hide devices from each other. Type the address your friend sees in their room, under the list of people.",
+  "@roomAddressBody": {},
+  "roomYours": "Your room",
+  "@roomYours": {},
+  "roomPeopleHere": "{count, plural, =1{Only you for now} other{{count} people on this Wi-Fi}}",
+  "@roomPeopleHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roomYou": "You",
+  "@roomYou": {},
+  "roomFrom": "from {name}",
+  "@roomFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomFromYou": "from you",
+  "@roomFromYou": {},
+  "roomShare": "Share a song",
+  "@roomShare": {},
+  "roomShareTo": "Share to the room",
+  "@roomShareTo": {},
+  "roomEmptyTitle": "No songs yet",
+  "@roomEmptyTitle": {},
+  "roomEmptyBody": "Share the first one. It plays on every device at the same time.",
+  "@roomEmptyBody": {},
+  "roomYourSong": "What you're listening to",
+  "@roomYourSong": {},
+  "roomPreparing": "Getting ready on every device…",
+  "@roomPreparing": {},
+  "roomReturning": "Reconnecting to the room…",
+  "@roomReturning": {},
+  "roomShareBody": "Plays from your device. The others don't save it.",
+  "@roomShareBody": {},
+  "roomSearch": "Search your library",
+  "@roomSearch": {},
+  "roomPeopleTitle": "In this room",
+  "@roomPeopleTitle": {},
+  "roomOpener": "Host",
+  "@roomOpener": {},
+  "roomRemove": "Remove from the room",
+  "@roomRemove": {},
+  "roomRemoveTitle": "Remove {name}?",
+  "@roomRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomRemoveBody": "Their songs leave the queue too.",
+  "@roomRemoveBody": {},
+  "roomMatch": "Match the sound",
+  "@roomMatch": {},
+  "roomMatchBody": "Does this device sound late, for example over Bluetooth? Move the slider until it matches the others.",
+  "@roomMatchBody": {},
+  "roomMatchNow": "The player itself is {ms} ms away from the room.",
+  "@roomMatchNow": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "roomClose": "Close room",
+  "@roomClose": {},
+  "roomLeave": "Leave",
+  "@roomLeave": {},
+  "roomCloseTitle": "Close your room?",
+  "@roomCloseTitle": {},
+  "roomCloseBody": "The music stops for everyone in it.",
+  "@roomCloseBody": {},
+  "roomLeaveTitle": "Leave the room?",
+  "@roomLeaveTitle": {},
+  "roomLeaveBody": "Your songs leave the queue, and the one playing stops.",
+  "@roomLeaveBody": {},
+  "roomKnock": "{name} wants to join",
+  "@roomKnock": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomKnockBody": "{name} can listen, share songs and control the music in this room.",
+  "@roomKnockBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomAccept": "Let in",
+  "@roomAccept": {},
+  "roomRefuse": "Decline",
+  "@roomRefuse": {},
+  "roomKnockChannel": "Requests to join your room",
+  "@roomKnockChannel": {},
+  "roomShared": "{what} is in the room's queue",
+  "@roomShared": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "roomSharedMany": "{count, plural, =1{1 song is} other{{count} songs are}} in the room's queue",
+  "@roomSharedMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roomSharedPart": "{count, plural, =1{1 song} other{{count} songs}} added, {left} didn't fit. The limit is {most} per person.",
+  "@roomSharedPart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      },
+      "most": {
+        "type": "int"
+      }
+    }
+  },
+  "roomMineFull": "You already have {most} songs in the queue. That's the limit per person.",
+  "@roomMineFull": {
+    "placeholders": {
+      "most": {
+        "type": "int"
+      }
+    }
+  },
+  "roomAlready": "Already in the room's queue",
+  "@roomAlready": {},
+  "roomCantShare": "This song can't be shared",
+  "@roomCantShare": {},
+  "roomUnplayable": "{what} can't be played on this device",
+  "@roomUnplayable": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "roomPlayedBy": "{name} resumed the music",
+  "@roomPlayedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomPausedBy": "{name} paused the music",
+  "@roomPausedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomSkippedBy": "{name} skipped the song",
+  "@roomSkippedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomMovedBy": "{name} moved to another part of the song",
+  "@roomMovedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomPickedBy": "{name} picked another song",
+  "@roomPickedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomHushed": "Paused on this device only. The room keeps playing.",
+  "@roomHushed": {},
+  "roomOpenFailed": "The room could not be opened",
+  "@roomOpenFailed": {},
+  "roomFull": "That room is full",
+  "@roomFull": {},
+  "roomVersion": "Update ForYou on both devices to listen together",
+  "@roomVersion": {},
+  "roomClosed": "{name} closed the room",
+  "@roomClosed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomRefused": "{name} didn't let you in",
+  "@roomRefused": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomUnreachable": "That room can't be reached",
+  "@roomUnreachable": {},
+  "roomRemoved": "You were removed from {name}'s room",
+  "@roomRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomLost": "Lost the connection to {name}'s room",
+  "@roomLost": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "legalRoomTitle": "On Air over your Wi-Fi",
+  "@legalRoomTitle": {},
+  "legalRoomBody": "A room is off until you open or join one. While yours is open, other devices on the same Wi-Fi can see its name, how many people are in it and which song is playing. The people you let in hear the songs shared there and receive their cover and lyrics. The music is played straight from its owner's device and is not saved on the others; covers are kept only until the room ends. ForYou looks for rooms only while the On Air page is open. What happens in a room goes over the Wi-Fi without encryption, so use a network you trust, and share only music you are allowed to share.",
+  "@legalRoomBody": {},
+  "@promiseLocalBody": {},
+  "@promiseTrackingBody": {},
+  "@commitmentConnectionTitle": {},
+  "helpGroup8": "On Air",
+  "@helpGroup8": {},
+  "helpQ8_0": "How do I listen with friends?",
+  "@helpQ8_0": {},
+  "helpA8_0": "Be on the same Wi-Fi, or on one phone's hotspot. One of you opens On Air and taps Open a room. The others open the same page and tap Join, and the host lets them in. Up to 8 people fit in a room, each with their own headphones or speaker.",
+  "@helpA8_0": {},
+  "helpQ8_1": "Are my songs copied to the other devices?",
+  "@helpQ8_1": {},
+  "helpA8_1": "No. Every song plays straight from the device of the person who shared it, and the others don't save it. That is why a song stops when its owner leaves. Covers are kept only until the room ends.",
+  "@helpA8_1": {},
+  "helpQ8_2": "Who can pause or skip?",
+  "@helpQ8_2": {},
+  "helpA8_2": "Everyone in the room, and it counts for all of you. The others see who did it. Only the host lets people in or removes them. A phone call or unplugged headphones only quiet that one device.",
+  "@helpA8_2": {},
+  "helpQ8_3": "My friend can't see the room.",
+  "@helpQ8_3": {},
+  "helpA8_3": "Check that both devices are on the same Wi-Fi and that no VPN is on. Some guest and public Wi-Fi networks hide devices from each other; a phone's hotspot usually works. You can also type the room address: the host finds it by tapping the room's title.",
+  "@helpA8_3": {},
+  "helpQ8_4": "My sound is not in step with the others.",
+  "@helpQ8_4": {},
+  "helpA8_4": "Bluetooth headphones and speakers add their own delay. In the room, tap the title and choose Match the sound, then move the slider until it fits. ForYou remembers it.",
+  "@helpA8_4": {},
+  "helpQ8_5": "Can I share a whole album or playlist?",
+  "@helpQ8_5": {},
+  "helpA8_5": "Yes. Tap Share a song and switch to Albums or Playlists, or press Play on an album while you are in the room. People take turns in the queue, so one long playlist never holds everyone else up. Each person can have up to 60 songs waiting.",
+  "@helpA8_5": {}
+}

@@ -16,10 +16,13 @@ import 'ambient/light.dart';
 import 'ambient/night_sky.dart';
 import 'ambient/checker.dart';
 import 'ambient/cracks.dart';
+import 'ambient/camcorder.dart';
+import 'ambient/curtain.dart';
 import 'ambient/film.dart';
 import 'ambient/photos.dart';
 import 'ambient/rose.dart';
 import 'ambient/scanlines.dart';
+import 'ambient/smoke.dart';
 import 'ambient/waves.dart';
 import 'particles/particle_overlay.dart';
 import 'stickers.dart';
@@ -245,10 +248,16 @@ class EggView extends StatelessWidget {
         child is SizedBox ||
         piece is RosePiece ||
         piece is CracksPiece ||
+        piece is CurtainPiece ||
+        piece is CamcorderPiece ||
         piece is PulsePiece) {
       return child;
     }
-    final group = piece is ParticlePiece ? piece.group : 0;
+    final group = switch (piece) {
+      ParticlePiece() => piece.group,
+      SmokePiece() => piece.group,
+      _ => 0,
+    };
     return ValueListenableBuilder<double>(
       valueListenable: level(group),
       builder: (context, value, child) => TickerMode(
@@ -283,6 +292,10 @@ class EggView extends StatelessWidget {
             FilmPiece() => FilmOverlay(piece: piece, still: still),
             PhotosPiece() => const SizedBox.shrink(),
             CracksPiece() => CracksOverlay(piece: piece, still: still),
+            CurtainPiece() => CurtainOverlay(piece: piece, still: still),
+            SmokePiece() => SmokeOverlay(piece: piece, still: still),
+            CamcorderPiece() => CamcorderOverlay(piece: piece, still: still),
+            PhoneCallPiece() => const SizedBox.shrink(),
             RetroPiece(scanlines: final s) when s > 0 => ScanlineOverlay(
               strength: s,
             ),

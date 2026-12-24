@@ -12,6 +12,8 @@ import 'library_controller.dart';
 import 'player_controller.dart';
 import 'settings_controller.dart';
 import 'yoru_controller.dart';
+import '../l10n/l10n.dart';
+import '../services/yoru_lines.dart';
 
 class YoruMessagesController with WidgetsBindingObserver {
   YoruMessagesController({
@@ -47,7 +49,9 @@ class YoruMessagesController with WidgetsBindingObserver {
 
   bool get active => settings.yoruMessages && yoru.enabled;
 
-  String get _key => '$active|${settings.messagesPerDay}|${settings.onboarded}';
+  String get _key =>
+      '$active|${settings.messagesPerDay}|${settings.onboarded}|'
+      '${settings.language}';
 
   Future<void> start() => _starting ??= _start();
 
@@ -166,12 +170,29 @@ class YoruMessagesController with WidgetsBindingObserver {
     return display[best.key];
   }
 
-  void open(String payload) {
+  YoruMessage? _headline;
+  String? _headlineLanguage;
+
+  Future<YoruMessage> headline() async {
+    final now = _now();
+    final last = _headline;
+    final language = Language.current.localeName;
+    if (last != null &&
+        _headlineLanguage == language &&
+        last.when == quarterOf(now)) {
+      return last;
+    }
+    final input = await buildInput();
+    _headlineLanguage = language;
+    return _headline = _writer.headline(input, now: now);
+  }
+
+  List<Song> queueOf(String payload) {
     final split = payload.indexOf(':');
-    if (split < 0) return;
+    if (split < 0) return const [];
     final kind = payload.substring(0, split);
     final id = payload.substring(split + 1);
-    final List<Song> queue = switch (kind) {
+    return switch (kind) {
       'song' => [?library.songById(id)],
       'playlist' => library.songsByIds(
         collections.playlistById(id)?.songIds ?? const [],
@@ -181,6 +202,17 @@ class YoruMessagesController with WidgetsBindingObserver {
       )..sort((a, b) => b.playCount.compareTo(a.playCount)),
       _ => const [],
     };
+  }
+
+  Song? songOf(String payload) {
+    for (final s in queueOf(payload)) {
+      if (s.available) return s;
+    }
+    return null;
+  }
+
+  void open(String payload) {
+    final queue = queueOf(payload);
     final start = queue.indexWhere((s) => s.available);
     if (start < 0) return;
     unawaited(player.playQueue(queue, startIndex: start));

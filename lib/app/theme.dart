@@ -28,6 +28,10 @@ ThemeData buildAppTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
     canvasColor: AppColors.background,
+    appBarTheme: const AppBarTheme(
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+    ),
     listTileTheme: const ListTileThemeData(shape: TileBleed.shape),
     expansionTileTheme: const ExpansionTileThemeData(
       shape: TileBleed.shape,

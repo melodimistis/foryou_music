@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foryou_music/app/theme.dart';
 import 'package:foryou_music/pages/legal_information.dart';
 import 'package:foryou_music/pages/licenses.dart';
 import 'package:foryou_music/models/equalizer.dart';
@@ -56,6 +57,11 @@ void main() {
     final jacquard = find.text('Jacquard 24 (font)');
     await tester.scrollUntilVisible(jacquard, 300);
     expect(jacquard, findsOneWidget);
+    for (final name in ['Meie Script (font)', 'Young Serif (font)']) {
+      final font = find.text(name);
+      await tester.scrollUntilVisible(font, 300);
+      expect(font, findsOneWidget);
+    }
     final inter = find.text('Inter (font)');
     await tester.scrollUntilVisible(inter, 300);
     await tester.tap(inter);
@@ -77,10 +83,33 @@ void main() {
       findsOneWidget,
     );
 
-    final mail = find.text('Email the developer');
-    await tester.scrollUntilVisible(mail, 300);
-    expect(find.textContaining('azaralfy01@gmail.com'), findsWidgets);
+    final contact = find.text('xe');
+    await tester.scrollUntilVisible(contact, 300);
+    await tester.scrollUntilVisible(find.text('foryoumusic.gg'), 300);
+    expect(find.text("Become part of Yoru's family"), findsOneWidget);
+    expect(find.textContaining('t.me'), findsNothing);
+    expect(find.textContaining('@'), findsNothing);
     expect(find.text('Copy app info'), findsOneWidget);
+  });
+
+  testWidgets('a settings header keeps its color while the page scrolls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => NoticeController(),
+        child: MaterialApp(theme: buildAppTheme(), home: const HelpPage()),
+      ),
+    );
+    Material header() => tester.widget<Material>(
+      find
+          .descendant(of: find.byType(AppBar), matching: find.byType(Material))
+          .first,
+    );
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(header().color, AppColors.background);
+    expect(header().elevation, 0);
   });
 
   testWidgets('Audio Quality sets the crossfade and keeps it', (tester) async {

@@ -1,22 +1,26 @@
-import 'dart:ui';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 
-import '../app/format.dart';
 import '../models/song.dart';
 import '../providers/player_controller.dart';
+import '../services/covers/blurred_cover.dart';
+import 'app_glass.dart';
 import '../pages/music_player.dart';
-import 'cover_art.dart';
+import 'player_morph.dart';
+import 'song_credit.dart';
+import '../l10n/l10n.dart';
 
 class NavDestination {
   const NavDestination(this.label, this.icon);
 
-  final String label;
+  final String Function(AppLocalizations l) label;
   final IconData icon;
 }
 
-class BottomNavbar extends StatelessWidget {
+class BottomNavbar extends StatefulWidget {
   final int currentIndex;
   final Function(int) onTap;
   final VoidCallback onSearchTap;
@@ -33,13 +37,12 @@ class BottomNavbar extends StatelessWidget {
   static const double navHeight = 62;
   static const double miniHeight = 58;
   static const double pillGap = 8;
-  static const _duration = Duration(milliseconds: 380);
   static const heroTag = 'now-playing-dock';
 
-  static const destinations = [
-    NavDestination('Home', Icons.home_rounded),
-    NavDestination('Search', Icons.search_rounded),
-    NavDestination('Libraries', Icons.library_music_rounded),
+  static final destinations = [
+    NavDestination((l) => l.navHome, Icons.home_rounded),
+    NavDestination((l) => l.navSearch, Icons.search_rounded),
+    NavDestination((l) => l.navLibraries, Icons.library_music_rounded),
   ];
 
   static double extent(BuildContext context, {required bool hasSong}) =>
@@ -48,63 +51,7 @@ class BottomNavbar extends StatelessWidget {
       navHeight +
       (hasSong ? miniHeight + pillGap : 0);
 
-  @override
-  Widget build(BuildContext context) {
-    final song = context
-        .select<PlayerController, (Song?, int)>((p) => (p.current, p.revision))
-        .$1;
-    final animate = TickerMode.valuesOf(context).enabled;
-    final Widget mini = song != null
-        ? Padding(
-            key: const ValueKey('player'),
-            padding: const EdgeInsets.only(bottom: pillGap),
-            child: _MiniPlayer(song: song),
-          )
-        : const SizedBox(key: ValueKey('none'), width: double.infinity);
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        sideMargin,
-        0,
-        sideMargin,
-        MediaQuery.viewPaddingOf(context).bottom + bottomGap,
-      ),
-      child: Hero(
-        tag: heroTag,
-        flightShuttleBuilder: _shuttle,
-        child: Material(
-          type: MaterialType.transparency,
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.15,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (animate)
-                  AnimatedSize(
-                    duration: _duration,
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.bottomCenter,
-                    child: AnimatedSwitcher(
-                      duration: _duration,
-                      transitionBuilder: _popOut,
-                      child: mini,
-                    ),
-                  )
-                else
-                  mini,
-                _NavPill(
-                  currentIndex: currentIndex,
-                  onSelect: (i) => i == 1 ? onSearchTap() : onTap(i),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  static Widget _shuttle(
+  static Widget shuttle(
     BuildContext flightContext,
     Animation<double> animation,
     HeroFlightDirection direction,
@@ -122,6 +69,83 @@ class BottomNavbar extends StatelessWidget {
     );
   }
 
+  @override
+  State<BottomNavbar> createState() => _BottomNavbarState();
+}
+
+class _BottomNavbarState extends State<BottomNavbar> {
+  final _lift = DockLift();
+
+  @override
+  void dispose() {
+    _lift.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final song = context
+        .select<PlayerController, (Song?, int)>((p) => (p.current, p.revision))
+        .$1;
+    final below =
+        MediaQuery.viewPaddingOf(context).bottom + BottomNavbar.bottomGap;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        BottomNavbar.sideMargin,
+        0,
+        BottomNavbar.sideMargin,
+        below,
+      ),
+      child: Hero(
+        tag: BottomNavbar.heroTag,
+        flightShuttleBuilder: BottomNavbar.shuttle,
+        child: Material(
+          type: MaterialType.transparency,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.15,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DockReveal(
+                  child: song == null
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: BottomNavbar.pillGap,
+                          ),
+                          child: DockPill(
+                            lift: _lift,
+                            page: (key) => MusicPlayerPage(key: key),
+                            copy: _MiniPlayer(song: song, bare: true),
+                            child: _MiniPlayer(song: song),
+                          ),
+                        ),
+                ),
+                DockSink(
+                  lift: _lift,
+                  by: BottomNavbar.navHeight + below + BottomNavbar.pillGap,
+                  child: _NavPill(
+                    currentIndex: widget.currentIndex,
+                    onSelect: (i) =>
+                        i == 1 ? widget.onSearchTap() : widget.onTap(i),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DockReveal extends StatelessWidget {
+  const DockReveal({super.key, required this.child});
+
+  static const _duration = Duration(milliseconds: 380);
+
+  final Widget? child;
+
   static Widget _popOut(Widget child, Animation<double> animation) =>
       FadeTransition(
         opacity: animation,
@@ -133,32 +157,47 @@ class BottomNavbar extends StatelessWidget {
           child: child,
         ),
       );
-}
-
-class GlassPill extends StatelessWidget {
-  const GlassPill({super.key, required this.height, required this.child});
-
-  final double height;
-  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final shape = BorderRadius.circular(height / 2);
+    final child = this.child;
+    final shown = child == null
+        ? const SizedBox(key: ValueKey('none'), width: double.infinity)
+        : KeyedSubtree(key: const ValueKey('player'), child: child);
+    if (!TickerMode.valuesOf(context).enabled) return shown;
+    return AnimatedSize(
+      duration: _duration,
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.bottomCenter,
+      child: AnimatedSwitcher(
+        duration: _duration,
+        transitionBuilder: _popOut,
+        child: shown,
+      ),
+    );
+  }
+}
+
+class GlassPill extends StatelessWidget {
+  const GlassPill({
+    super.key,
+    required this.height,
+    required this.child,
+    this.shade = AppGlass.dockShade,
+  });
+
+  final double height;
+  final Widget child;
+  final double shade;
+
+  @override
+  Widget build(BuildContext context) {
     return SizedBox(
       height: height,
-      child: ClipRRect(
-        borderRadius: shape,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.07),
-              borderRadius: shape,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-            ),
-            child: child,
-          ),
-        ),
+      child: AppGlass.surface(
+        shape: LiquidRoundedSuperellipse(borderRadius: height / 2),
+        shade: shade,
+        child: child,
       ),
     );
   }
@@ -235,7 +274,7 @@ class _NavItem extends StatelessWidget {
     return Semantics(
       button: true,
       selected: active,
-      label: destination.label,
+      label: destination.label(context.l),
       excludeSemantics: true,
       child: InkResponse(
         onTap: onTap,
@@ -248,7 +287,7 @@ class _NavItem extends StatelessWidget {
             Icon(destination.icon, color: color, size: 24),
             const SizedBox(height: 2),
             Text(
-              destination.label,
+              destination.label(context.l),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -267,14 +306,14 @@ class _NavItem extends StatelessWidget {
 }
 
 class _MiniPlayer extends StatelessWidget {
-  const _MiniPlayer({required this.song});
+  const _MiniPlayer({required this.song, this.bare = false});
 
   final Song song;
-
-  static const _cover = 42.0;
+  final bool bare;
 
   @override
   Widget build(BuildContext context) {
+    unawaited(BlurredCover.of(song.coverKey));
     final player = context.read<PlayerController>();
     final isPlaying = context.select<PlayerController, bool>(
       (p) => p.isPlaying,
@@ -284,86 +323,81 @@ class _MiniPlayer extends StatelessWidget {
       (p) => p.duration,
     );
 
-    return GlassPill(
-      height: BottomNavbar.miniHeight,
-      child: Stack(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => MusicPlayerPage.open(context),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 6, 8),
-              child: Row(
-                children: [
-                  CoverArt(coverKey: song.coverKey, size: _cover, radius: 21),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          song.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontFamily: 'Inter',
-                            fontSize: 14,
-                            height: 1.2,
-                            fontWeight: FontWeight.w600,
-                          ),
+    final content = Stack(
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => MusicPlayerPage.open(context),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 6, 8),
+            child: Row(
+              children: [
+                PillCover(coverKey: song.coverKey),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        song.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
                         ),
-                        Text(
-                          artistOrUnknown(song.artist),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontFamily: 'Inter',
-                            fontSize: 12,
-                            height: 1.2,
-                          ),
+                      ),
+                      SongCredit(
+                        song,
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          height: 1.2,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: isPlaying ? 'Pause' : 'Play',
-                    icon: Icon(
-                      isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      size: 30,
-                    ),
-                    color: Colors.white,
-                    onPressed: player.togglePlay,
+                ),
+                IconButton(
+                  tooltip: isPlaying ? context.l.pause : context.l.play,
+                  icon: Icon(
+                    isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    size: 30,
                   ),
-                  IconButton(
-                    tooltip: 'Next',
-                    icon: const Icon(Icons.fast_forward_rounded, size: 26),
-                    color: Colors.white,
-                    disabledColor: Colors.white30,
-                    onPressed: hasNext ? player.next : null,
-                  ),
-                ],
-              ),
+                  color: Colors.white,
+                  onPressed: player.togglePlay,
+                ),
+                IconButton(
+                  tooltip: context.l.next,
+                  icon: const Icon(Icons.fast_forward_rounded, size: 26),
+                  color: Colors.white,
+                  disabledColor: Colors.white30,
+                  onPressed: hasNext ? player.next : null,
+                ),
+              ],
             ),
           ),
-          Positioned(
-            left: 62,
-            right: 112,
-            bottom: 7,
-            child: StreamBuilder<Duration>(
-              stream: player.positionStream,
-              initialData: player.position,
-              builder: (context, snap) =>
-                  _Progress(position: snap.data!, duration: duration),
-            ),
+        ),
+        Positioned(
+          left: 62,
+          right: 112,
+          bottom: 7,
+          child: StreamBuilder<Duration>(
+            stream: player.positionStream,
+            initialData: player.position,
+            builder: (context, snap) =>
+                _Progress(position: snap.data!, duration: duration),
           ),
-        ],
-      ),
+        ),
+      ],
     );
+    if (bare) return content;
+    return GlassPill(height: BottomNavbar.miniHeight, child: content);
   }
 }
 

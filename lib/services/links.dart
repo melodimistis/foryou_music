@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../providers/notice_controller.dart';
+import '../l10n/l10n.dart';
 
 class Links {
   Links._();
@@ -12,7 +13,10 @@ class Links {
   static const releases = '$repo/releases';
   static const issues = '$repo/issues';
   static const license = '$repo/blob/main/LICENSE';
-  static const email = 'azaralfy01@gmail.com';
+  static const contact = 'https://t.me/melodimistis';
+  static const contactName = 'xe';
+  static const community = 'https://t.me/foryoumusicgg';
+  static const communityName = 'foryoumusic.gg';
   static const developer = 'melodimistis';
 
   static Future<void> open(BuildContext context, String url) =>
@@ -30,12 +34,6 @@ class Links {
     }
     if (opened) return;
     await Clipboard.setData(ClipboardData(text: url));
-    notices.show(
-      'Could not open it, so the link is copied instead',
-      icon: Icons.copy_rounded,
-    );
+    notices.show(Language.current.linkCopied, icon: Icons.copy_rounded);
   }
-
-  static Future<void> mail(BuildContext context) =>
-      open(context, 'mailto:$email?subject=ForYou%20Music');
 }

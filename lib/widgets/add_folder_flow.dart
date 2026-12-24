@@ -7,28 +7,24 @@ import '../providers/library_controller.dart';
 import '../providers/notice_controller.dart';
 import '../providers/settings_controller.dart';
 import '../services/storage_permission.dart';
+import '../l10n/l10n.dart';
 
 Future<void> addMusicFolder(BuildContext context) async {
   final lib = context.read<LibraryController>();
   final notices = context.read<NoticeController>();
+  final l = context.l;
 
   if (!await ensureAudioPermission()) {
-    notices.show(
-      'Audio permission is needed to read your music',
-      icon: Icons.lock_outline_rounded,
-    );
+    notices.show(l.audioPermissionNeeded, icon: Icons.lock_outline_rounded);
     return;
   }
 
   final path = await FilePicker.getDirectoryPath(
-    dialogTitle: 'Choose your music folder',
+    dialogTitle: l.chooseMusicFolder,
   );
   if (path == null) return;
   if (path == '/') {
-    notices.show(
-      'That folder is protected. Try another one.',
-      icon: Icons.folder_off_outlined,
-    );
+    notices.show(l.folderProtected, icon: Icons.folder_off_outlined);
     return;
   }
 
@@ -39,7 +35,7 @@ Future<void> addMusicFolder(BuildContext context) async {
   } else if (source != null) {
     final count = lib.songCountOf(source.id);
     notices.show(
-      'Found $count ${count == 1 ? 'song' : 'songs'} in "${source.label}"',
+      l.foundSongsIn(l.songCount(count), source.label),
       icon: Icons.library_music_rounded,
     );
   }
@@ -49,9 +45,10 @@ Future<void> hideMusicFolder(BuildContext context) async {
   final lib = context.read<LibraryController>();
   final settings = context.read<SettingsController>();
   final notices = context.read<NoticeController>();
+  final l = context.l;
 
   final path = await FilePicker.getDirectoryPath(
-    dialogTitle: 'Choose a folder to hide',
+    dialogTitle: l.chooseFolderToHide,
   );
   if (path == null) return;
   final inside = lib.sources.any((s) {
@@ -60,15 +57,12 @@ Future<void> hideMusicFolder(BuildContext context) async {
     return p.isWithin(root.toFilePath(), path);
   });
   if (!inside) {
-    notices.show(
-      'Pick a folder inside one of your music folders',
-      icon: Icons.folder_off_outlined,
-    );
+    notices.show(l.pickFolderInside, icon: Icons.folder_off_outlined);
     return;
   }
   await settings.excludeFolder(p.normalize(path));
   notices.show(
-    'Hidden "${p.basename(path)}" from your library',
+    l.hiddenFolder(p.basename(path)),
     icon: Icons.visibility_off_outlined,
   );
 }

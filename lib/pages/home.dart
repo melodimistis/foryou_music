@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import '../app/layout.dart';
+import '../app/scroll_behavior.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -13,13 +17,21 @@ import '../providers/yoru_controller.dart';
 import '../services/greetings.dart';
 import '../services/home_picks.dart';
 import '../widgets/cover_art.dart';
+import '../widgets/cover_flight.dart';
 import '../widgets/collection_view.dart';
 import '../widgets/context_menu.dart';
 import '../widgets/menu_actions.dart';
+import '../widgets/song_credit.dart';
+import '../widgets/yoru_headline.dart';
 import 'album.dart';
 import 'music_player.dart';
 import 'playlist.dart';
+import 'room.dart';
 import '../models/listening_stats.dart';
+import '../l10n/l10n.dart';
+import '../services/yoru_lines.dart';
+import '../widgets/yoru_typing.dart';
+import '../widgets/rounded_ink.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -30,7 +42,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final _scroll = ScrollController();
-  final String _greeting = Greetings.random();
 
   @override
   void dispose() {
@@ -51,41 +62,52 @@ class _HomePageState extends State<HomePage> {
     final hasSong = context.select<PlayerController, bool>((p) => p.hasSong);
     final mq = MediaQuery.paddingOf(context);
     final player = context.read<PlayerController>();
+    final phone = AppLayout.on(context) == AppLayout.phone;
 
     return ListView(
       controller: _scroll,
       padding: EdgeInsets.only(top: mq.top, bottom: mq.bottom + 24),
       children: [
-        _Heading('As always, mate?', subtitle: yoruOn ? _greeting : null),
+        if (yoruOn) const YoruHeadline(),
+        _Heading(
+          context.l.homeAsAlways,
+          line: yoruOn
+              ? (at) => Greetings.random(
+                  now: at,
+                  random: Random(quarterSeed(at) * 7 + 3),
+                  words: context.l,
+                )
+              : null,
+        ),
         if (lib.mostPlayed.isNotEmpty)
           SizedBox(
-            height: _BigSongCard.height,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              itemCount: lib.mostPlayed.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (context, i) => _BigSongCard(
-                song: lib.mostPlayed[i],
-                onTap: () => player.playQueue(lib.mostPlayed, startIndex: i),
+            height: _BigSongCard.sizeOn(context).height,
+            child: DragScroll(
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                itemCount: lib.mostPlayed.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 14),
+                itemBuilder: (context, i) => _BigSongCard(
+                  song: lib.mostPlayed[i],
+                  onTap: () => player.playQueue(lib.mostPlayed, startIndex: i),
+                ),
               ),
             ),
           )
         else
           _Hint(
-            lib.isEmpty
-                ? 'Add a music folder from Libraries and your favourites will show up here.'
-                : 'Play something and I will remember it here.',
+            lib.isEmpty ? context.l.homeEmptyLibrary : context.l.homeEmptyPlays,
           ),
         if (lib.recentlyPlayed.isNotEmpty) ...[
-          const _Heading('Recently'),
+          _Heading(context.l.homeRecently),
           _RecentGrid(
             songs: lib.recentlyPlayed,
             onTap: (i) => player.playQueue(lib.recentlyPlayed, startIndex: i),
           ),
         ],
-        if (hasSong) ...[
-          const _Heading('Continue your music?'),
+        if (hasSong && phone) ...[
+          _Heading(context.l.homeContinue),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 24),
             child: _ContinueCard(),
@@ -93,26 +115,28 @@ class _HomePageState extends State<HomePage> {
         ],
         const _PlaylistShelf(),
         if (lib.favouriteAlbums.isNotEmpty) ...[
-          const _Heading('Artist Albums'),
+          _Heading(context.l.homeArtistAlbums),
           SizedBox(
-            height: 170,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              itemCount: lib.favouriteAlbums.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (context, i) {
-                final album = lib.favouriteAlbums[i];
-                return MenuTarget(
-                  actions: (context) => songsActions(context, [
-                    for (final s in album.songs) s.id,
-                  ]),
-                  child: _AlbumTile(
-                    album: album,
-                    onTap: () => AlbumPage.open(context, album),
-                  ),
-                );
-              },
+            height: 116 + roomForText(context, 54),
+            child: DragScroll(
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                itemCount: lib.favouriteAlbums.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 14),
+                itemBuilder: (context, i) {
+                  final album = lib.favouriteAlbums[i];
+                  return MenuTarget(
+                    actions: (context) => songsActions(context, [
+                      for (final s in album.songs) s.id,
+                    ]),
+                    child: _AlbumTile(
+                      album: album,
+                      onTap: (cover) => AlbumPage.open(context, album, cover),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ],
@@ -121,9 +145,9 @@ class _HomePageState extends State<HomePage> {
         Center(
           child: TextButton(
             onPressed: _backToTop,
-            child: const Text(
-              'Out of content, back to top!',
-              style: TextStyle(
+            child: Text(
+              context.l.homeBackToTop,
+              style: const TextStyle(
                 color: Colors.white70,
                 fontFamily: 'Inter',
                 fontSize: 12,
@@ -137,15 +161,23 @@ class _HomePageState extends State<HomePage> {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading(this.title, {this.subtitle});
+  const _Heading(this.title, {this.subtitle, this.line});
 
   final String title;
   final String? subtitle;
+  final String Function(DateTime now)? line;
+
+  static const _subtitleStyle = TextStyle(
+    color: Colors.white70,
+    fontFamily: 'Inter',
+    fontSize: 13,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final mini = AppLayout.on(context) == AppLayout.mini;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 14),
+      padding: EdgeInsets.fromLTRB(24, mini ? 14 : 24, 24, mini ? 10 : 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -158,15 +190,13 @@ class _Heading extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          if (subtitle != null)
-            Text(
-              subtitle!,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontFamily: 'Inter',
-                fontSize: 13,
-              ),
-            ),
+          if (line case final line?)
+            QuarterBuilder(
+              builder: (context, now) =>
+                  TypingText(line(now), style: _subtitleStyle),
+            )
+          else if (subtitle != null)
+            Text(subtitle!, style: _subtitleStyle),
         ],
       ),
     );
@@ -198,23 +228,27 @@ class _Hint extends StatelessWidget {
 class _BigSongCard extends StatelessWidget {
   const _BigSongCard({required this.song, required this.onTap});
 
-  static const double width = 176;
-  static const double height = 224;
+  static const full = Size(176, 224);
+  static const small = Size(144, 164);
+
+  static Size sizeOn(BuildContext context) =>
+      AppLayout.on(context) == AppLayout.mini ? small : full;
 
   final Song song;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final size = sizeOn(context);
+    final mini = size == small;
     return MenuTarget(
       actions: (context) => songActions(context, song),
       child: GestureDetector(
         onTap: onTap,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(14),
-          child: SizedBox(
-            width: width,
-            height: height,
+          child: SizedBox.fromSize(
+            size: size,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -222,7 +256,7 @@ class _BigSongCard extends StatelessWidget {
                   fit: BoxFit.cover,
                   child: CoverArt(
                     coverKey: song.coverKey,
-                    size: height,
+                    size: size.height,
                     radius: 0,
                   ),
                 ),
@@ -237,9 +271,9 @@ class _BigSongCard extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  left: 14,
-                  right: 10,
-                  bottom: 12,
+                  left: mini ? 12 : 14,
+                  right: mini ? 8 : 10,
+                  bottom: mini ? 10 : 12,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -251,15 +285,15 @@ class _BigSongCard extends StatelessWidget {
                               song.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.white,
                                 fontFamily: 'Inter',
-                                fontSize: 20,
+                                fontSize: mini ? 17 : 20,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text(
-                              artistOrUnknown(song.artist),
+                              artistOrUnknown(song.artist, context.l),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -271,10 +305,10 @@ class _BigSongCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.play_arrow_rounded,
                         color: Colors.white,
-                        size: 32,
+                        size: mini ? 26 : 32,
                       ),
                     ],
                   ),
@@ -329,9 +363,10 @@ class _RecentGrid extends StatelessWidget {
   }
 
   Widget _recentTile(int i, Song s) {
-    return InkWell(
+    return RoomyInk(
       onTap: () => onTap(i),
-      borderRadius: BorderRadius.circular(10),
+      room: RoomyInk.card,
+      borderRadius: const BorderRadius.all(Radius.circular(14)),
       child: Row(
         children: [
           CoverArt(coverKey: s.coverKey, size: 56, radius: 8),
@@ -378,9 +413,13 @@ class _ContinueCard extends StatelessWidget {
     final song = context
         .select<PlayerController, (Song?, int)>((p) => (p.current, p.revision))
         .$1;
-    final playing = context.select<PlayerController, bool>((p) => p.isPlaying);
-    final shuffle = context.select<PlayerController, bool>((p) => p.shuffle);
-    final hasNext = context.select<PlayerController, bool>((p) => p.hasNext);
+    final (playing, hasNext, mayLead) = context
+        .select<PlayerController, (bool, bool, bool)>(
+          (p) => (p.isPlaying, p.hasNext, p.mayLead),
+        );
+    final (staged, shuffle) = context.select<PlayerController, (bool, bool)>(
+      (p) => (p.onStage, p.shuffle),
+    );
     final duration = context.select<PlayerController, Duration>(
       (p) => p.duration,
     );
@@ -437,10 +476,8 @@ class _ContinueCard extends StatelessWidget {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              Text(
-                                artistOrUnknown(song.artist),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              SongCredit(
+                                song,
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontFamily: 'Inter',
@@ -465,7 +502,10 @@ class _ContinueCard extends StatelessWidget {
                     children: [
                       const SizedBox(width: 48),
                       const Spacer(),
-                      _button(Icons.fast_rewind_rounded, player.previous),
+                      _button(
+                        Icons.fast_rewind_rounded,
+                        mayLead ? player.previous : null,
+                      ),
                       _button(
                         playing
                             ? Icons.pause_rounded
@@ -478,12 +518,19 @@ class _ContinueCard extends StatelessWidget {
                         hasNext ? player.next : null,
                       ),
                       const Spacer(),
-                      _button(
-                        Icons.shuffle_rounded,
-                        player.toggleShuffle,
-                        size: 22,
-                        color: shuffle ? Colors.white : Colors.white54,
-                      ),
+                      if (staged)
+                        _button(
+                          Icons.groups_rounded,
+                          () => RoomPage.open(context),
+                          size: 24,
+                        )
+                      else
+                        _button(
+                          Icons.shuffle_rounded,
+                          player.toggleShuffle,
+                          size: 22,
+                          color: shuffle ? Colors.white : Colors.white54,
+                        ),
                     ],
                   ),
                 ],
@@ -576,28 +623,32 @@ class _PicksShelves extends StatelessWidget {
         ? yoruPicks(songs, likedGenres: genres, now: now, skipped: skipped)
         : const <Song>[];
 
+    final l = context.l;
+    YoruLines lines(DateTime at) => YoruLines(l, now: at);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (usual.isNotEmpty) ...[
-          const _Heading(
-            'Usually at this hour',
-            subtitle: 'what you tend to play around now',
+          _Heading(
+            context.l.homeUsualTitle,
+            subtitle: context.l.homeUsualSub,
+            line: yoruOn ? (at) => lines(at).usual() : null,
           ),
           _SongShelf(songs: usual),
         ],
         if (missed.isNotEmpty) ...[
-          const _Heading(
-            'Long time no hear',
-            subtitle: 'you used to love these',
+          _Heading(
+            context.l.homeMissedTitle,
+            subtitle: context.l.homeMissedSub,
+            line: yoruOn ? (at) => lines(at).missed(missed) : null,
           ),
           _SongShelf(songs: missed),
         ],
         if (picks.isNotEmpty) ...[
           _Heading(
-            'Yoru picks for you',
-            subtitle:
-                'because you like ${joinNatural(genres.take(3).toList())}',
+            context.l.homeYoruPicksTitle,
+            line: (at) => lines(at).picks(genres),
           ),
           _SongShelf(songs: picks),
         ],
@@ -614,55 +665,63 @@ class _SongShelf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 170,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        itemCount: songs.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
-        itemBuilder: (context, i) {
-          final s = songs[i];
-          return MenuTarget(
-            actions: (context) => songActions(context, s),
-            child: InkWell(
-              onTap: () => context.read<PlayerController>().playQueue(
-                songs,
-                startIndex: i,
-              ),
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox(
-                width: 116,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CoverArt(coverKey: s.coverKey, size: 116, radius: 10),
-                    const SizedBox(height: 6),
-                    Text(
-                      s.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontFamily: 'Inter',
-                        fontSize: 14,
-                      ),
+      height: 116 + roomForText(context, 54),
+      child: DragScroll(
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          itemCount: songs.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 14),
+          itemBuilder: (context, i) {
+            final s = songs[i];
+            return MenuTarget(
+              actions: (context) => songActions(context, s),
+              child: Align(
+                alignment: Alignment.topLeft,
+                widthFactor: 1,
+                child: RoomyInk(
+                  onTap: () => context.read<PlayerController>().playQueue(
+                    songs,
+                    startIndex: i,
+                  ),
+                  room: RoomyInk.card,
+                  borderRadius: RoomyInk.cardRadius,
+                  child: SizedBox(
+                    width: 116,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CoverArt(coverKey: s.coverKey, size: 116, radius: 10),
+                        const SizedBox(height: 6),
+                        Text(
+                          s.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontFamily: 'Inter',
+                            fontSize: 14,
+                          ),
+                        ),
+                        Text(
+                          artistOrUnknown(s.artist, context.l),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      artistOrUnknown(s.artist),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white54,
-                        fontFamily: 'Inter',
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -679,9 +738,9 @@ class _PlaylistShelf extends StatelessWidget {
     final tiles = <Widget>[
       if (favourites.isNotEmpty)
         _ShelfTile(
-          title: 'Favourites',
+          title: context.l.favourites,
           coverKey: coverOf(favourites),
-          onTap: () => FavouritesPage.open(context),
+          onTap: (cover) => FavouritesPage.open(context, cover),
         ),
       for (final p in collections.playlists)
         MenuTarget(
@@ -689,7 +748,7 @@ class _PlaylistShelf extends StatelessWidget {
           child: _ShelfTile(
             title: p.name,
             coverKey: playlistCoverOf(context, p.id, lib.songsByIds(p.songIds)),
-            onTap: () => PlaylistPage.open(context, p.id),
+            onTap: (cover) => PlaylistPage.open(context, p.id, cover),
           ),
         ),
     ];
@@ -697,15 +756,17 @@ class _PlaylistShelf extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Heading('Your Playlist'),
+        _Heading(context.l.homeYourPlaylist),
         SizedBox(
-          height: 150,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            itemCount: tiles.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (_, i) => tiles[i],
+          height: 116 + roomForText(context, 34),
+          child: DragScroll(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              itemCount: tiles.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (_, i) => tiles[i],
+            ),
           ),
         ),
       ],
@@ -722,31 +783,40 @@ class _ShelfTile extends StatelessWidget {
 
   final String title;
   final String coverKey;
-  final VoidCallback onTap;
+  final ValueChanged<CoverFlight> onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        width: 116,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CoverArt(coverKey: coverKey, size: 116, radius: 10),
-            const SizedBox(height: 6),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontFamily: 'Inter',
-                fontSize: 14,
-              ),
+    return CoverTakeoff(
+      cover: CoverArt(coverKey: coverKey, size: 116, radius: 10),
+      builder: (context, flight, cover) => Align(
+        alignment: Alignment.topLeft,
+        widthFactor: 1,
+        child: RoomyInk(
+          onTap: () => onTap(flight),
+          room: RoomyInk.card,
+          borderRadius: RoomyInk.cardRadius,
+          child: SizedBox(
+            width: 116,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                cover,
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -757,41 +827,50 @@ class _AlbumTile extends StatelessWidget {
   const _AlbumTile({required this.album, required this.onTap});
 
   final Album album;
-  final VoidCallback onTap;
+  final ValueChanged<CoverFlight> onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        width: 116,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CoverArt(coverKey: album.coverKey, size: 116, radius: 10),
-            const SizedBox(height: 6),
-            Text(
-              album.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontFamily: 'Inter',
-                fontSize: 14,
-              ),
+    return CoverTakeoff(
+      cover: CoverArt(coverKey: album.coverKey, size: 116, radius: 10),
+      builder: (context, flight, cover) => Align(
+        alignment: Alignment.topLeft,
+        widthFactor: 1,
+        child: RoomyInk(
+          onTap: () => onTap(flight),
+          room: RoomyInk.card,
+          borderRadius: RoomyInk.cardRadius,
+          child: SizedBox(
+            width: 116,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                cover,
+                const SizedBox(height: 6),
+                Text(
+                  album.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                  ),
+                ),
+                Text(
+                  artistOrUnknown(album.artist, context.l),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white54,
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                  ),
+                ),
+              ],
             ),
-            Text(
-              artistOrUnknown(album.artist),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white54,
-                fontFamily: 'Inter',
-                fontSize: 11,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

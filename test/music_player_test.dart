@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'dart:convert';
 import 'dart:io';
 
@@ -238,7 +239,7 @@ void main() {
     await gesture.moveBy(const Offset(0, 60));
     await tester.pump();
     expect(find.byType(BottomNavbar), findsOneWidget);
-    expect(veil().evaluate().length, veilsAtRest + 1);
+    expect(veil().evaluate().length, veilsAtRest);
     await gesture.up();
     await settle(tester);
     expect(find.byType(MusicPlayerPage), findsOneWidget);
@@ -455,6 +456,24 @@ void main() {
     await settle(tester);
     expect(find.byType(NoteSheet), findsNothing);
     expect(collections.hasNote('a'), isFalse);
+    await tearDownAll(tester);
+  });
+
+  testWidgets('note opens as a dialog on wide screens', (tester) async {
+    await setUpAll(tester);
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    editNote(tester.element(find.byType(Scaffold).first), song('a'));
+    await settle(tester);
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    await tester.enterText(find.byType(TextField), 'From the desk');
+    await tester.tap(find.text('Save note'));
+    await settle(tester);
+    expect(collections.noteOf('a'), 'From the desk');
     await tearDownAll(tester);
   });
 
@@ -785,4 +804,317 @@ void main() {
     expect(progress(), [1.0, 1.0, 1.0]);
     expect(find.byType(ShaderMask), findsNothing);
   });
+
+  test('lyric focus: the sung line is sharp, others blur by distance', () {
+    expect(LyricFocus.sigmaFor(0), 0);
+    expect(LyricFocus.opacityFor(0), 1);
+    expect(LyricFocus.liftFor(0), 0);
+    for (var d = 1; d < LyricFocus.reach; d++) {
+      expect(LyricFocus.sigmaFor(d + 1), greaterThan(LyricFocus.sigmaFor(d)));
+      expect(LyricFocus.opacityFor(d), greaterThan(0.5));
+    }
+    expect(LyricFocus.sigmaFor(-1), greaterThan(LyricFocus.sigmaFor(1)));
+    expect(LyricFocus.opacityFor(-1), lessThan(LyricFocus.opacityFor(1)));
+    expect(LyricFocus.opacityFor(-3), 0);
+    expect(LyricFocus.liftFor(-2), lessThan(LyricFocus.liftFor(-1)));
+  });
+
+  testWidgets('cover slides in beside lyrics without rebuilding them', (
+    tester,
+  ) async {
+    Future<void> show(bool beside) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 700,
+            height: 500,
+            child: LyricsStage(
+              beside: beside,
+              cover: const SizedBox.expand(key: Key('art')),
+              lyrics: (title) => _Probe(key: const Key('probe'), title: title),
+            ),
+          ),
+        ),
+      ),
+    );
+    await show(false);
+    final lyrics = find.byKey(const Key('probe'));
+    final state = tester.state(lyrics);
+    expect(find.byKey(const Key('art')), findsNothing);
+    expect(tester.getSize(lyrics).width, 700);
+    expect(tester.widget<_Probe>(lyrics).title, isTrue);
+
+    await show(true);
+    final widths = <double>{};
+    var before = 1.0;
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final width = tester.getSize(lyrics).width;
+      if (width != 700 && widths.length == 1) {
+        expect(before, lessThan(0.15));
+      }
+      widths.add(width);
+      before = tester
+          .widget<Opacity>(
+            find.ancestor(of: lyrics, matching: find.byType(Opacity)).first,
+          )
+          .opacity;
+    }
+    await tester.pumpAndSettle();
+    expect(widths.length, 2);
+    expect(find.byKey(const Key('art')), findsOneWidget);
+    expect(tester.getSize(lyrics).width, lessThan(700 / 2 + 60));
+    expect(tester.widget<_Probe>(lyrics).title, isFalse);
+    expect(identical(tester.state(lyrics), state), isTrue);
+
+    await show(false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('art')), findsNothing);
+    expect(tester.getSize(lyrics).width, 700);
+    expect(identical(tester.state(lyrics), state), isTrue);
+  });
+
+  testWidgets('the lyrics button moves the cover aside instead of jumping', (
+    tester,
+  ) async {
+    Future<void> show({required bool beside, required bool on}) =>
+        tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: SizedBox(
+                width: 700,
+                height: 500,
+                child: LyricsStage(
+                  beside: beside,
+                  lyricsOn: on,
+                  cover: const SizedBox.expand(key: Key('art')),
+                  lyrics: (title) =>
+                      _Probe(key: const Key('probe'), title: title),
+                ),
+              ),
+            ),
+          ),
+        );
+    final art = find.byKey(const Key('art'));
+    final lyrics = find.byKey(const Key('probe'));
+    double fade(Finder f) => tester
+        .widget<Opacity>(
+          find.ancestor(of: f, matching: find.byType(Opacity)).first,
+        )
+        .opacity;
+
+    await show(beside: true, on: false);
+    expect(lyrics, findsNothing);
+    expect(tester.getSize(art).width, 700);
+
+    await show(beside: true, on: true);
+    final widths = <double>[];
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+      widths.add(tester.getSize(art).width);
+    }
+    expect(widths.toSet().length, greaterThan(4));
+    for (var i = 1; i < widths.length; i++) {
+      expect(widths[i], lessThanOrEqualTo(widths[i - 1]));
+    }
+    await tester.pumpAndSettle();
+    final state = tester.state(lyrics);
+    expect(tester.getSize(art).width, lessThan(700 / 2));
+    expect(fade(lyrics), 1);
+    expect(tester.widget<_Probe>(lyrics).title, isFalse);
+
+    await show(beside: true, on: false);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(lyrics, findsOneWidget);
+    expect(identical(tester.state(lyrics), state), isTrue);
+    expect(fade(lyrics), lessThan(1));
+    await tester.pumpAndSettle();
+    expect(lyrics, findsNothing);
+    expect(tester.getSize(art).width, 700);
+
+    await show(beside: false, on: true);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(art, findsOneWidget);
+    expect(lyrics, findsOneWidget);
+    expect(fade(art), lessThan(1));
+    await tester.pumpAndSettle();
+    expect(art, findsNothing);
+    expect(fade(lyrics), 1);
+    expect(tester.widget<_Probe>(lyrics).title, isTrue);
+  });
+
+  test('a cover that keeps changing size reuses a few decoded sizes', () {
+    expect(CoverArt.decodeWidth(352, 256), 512);
+    expect(CoverArt.decodeWidth(511.6, 256), 512);
+    expect(CoverArt.decodeWidth(512, 256), 512);
+    expect(CoverArt.decodeWidth(517, 256), 768);
+    expect(
+      {
+        for (var size = 352; size <= 517; size++) size,
+      }.map((size) => CoverArt.decodeWidth(size.toDouble(), 256)).toSet(),
+      {512, 768},
+    );
+  });
+
+  test('lyric wave: lines below follow a little later, then settle', () {
+    final current = SyncedLyrics.waveDelay(5, 5);
+    final below = SyncedLyrics.waveDelay(7, 5);
+    expect(SyncedLyrics.waveDelay(1, 5), 0);
+    expect(below, greaterThan(current));
+    expect(
+      SyncedLyrics.waveDelay(99, 5),
+      SyncedLyrics.waveDelay(5 + SyncedLyrics.waveReach, 5),
+    );
+    expect(SyncedLyrics.waveOffset(40, 0, 0), 40);
+    final mid = SyncedLyrics.waveLine.inMilliseconds / 2;
+    expect(
+      SyncedLyrics.waveOffset(40, mid, below),
+      greaterThan(SyncedLyrics.waveOffset(40, mid, current)),
+    );
+    expect(SyncedLyrics.waveOffset(40, 5000, below), 0);
+  });
+
+  testWidgets(
+    'synced lyrics: last lines stay at the usual spot, hover sharpens',
+    (tester) async {
+      tester.view.physicalSize = const Size(500, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final engine = FakeEngine();
+      final player = PlayerController(engine, recordPlay: (_) async {});
+      final lyrics = Lyrics(
+        lines: [
+          for (var i = 0; i < 14; i++)
+            LyricLine(Duration(seconds: 2 + i * 2), 'Line $i'),
+        ],
+      );
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: player,
+          child: MaterialApp(
+            home: Scaffold(body: SyncedLyrics(lyrics: lyrics)),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      engine.emitPosition(const Duration(seconds: 12));
+      await tester.pump();
+      await tester.pumpAndSettle();
+      engine.emitPosition(const Duration(seconds: 14));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 160));
+      final above = tester.getTopLeft(find.text('Line 7')).dy;
+      final below = tester.getTopLeft(find.text('Line 11')).dy;
+      await tester.pumpAndSettle();
+      final settledAbove = tester.getTopLeft(find.text('Line 7')).dy;
+      final settledBelow = tester.getTopLeft(find.text('Line 11')).dy;
+      expect(below - settledBelow, greaterThan(above - settledAbove + 5));
+      final usual = tester.getTopLeft(find.text('Line 6')).dy;
+
+      engine.emitPosition(const Duration(seconds: 28));
+      await tester.pump();
+      await tester.pumpAndSettle();
+      final top = tester.getTopLeft(find.text('Line 13')).dy;
+      expect(top, closeTo(usual, 1));
+
+      LyricFocus focusOf(String text) => tester.widget<LyricFocus>(
+        find.ancestor(of: find.text(text), matching: find.byType(LyricFocus)),
+      );
+      expect(focusOf('Line 11').distance, isNot(0));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.text('Line 11')));
+      await tester.pump();
+      expect(focusOf('Line 11').distance, 0);
+      await mouse.moveTo(const Offset(5, 5));
+      await tester.pump();
+      expect(focusOf('Line 11').distance, isNot(0));
+
+      await tester.pumpWidget(const SizedBox());
+      await engine.dispose();
+    },
+  );
+
+  testWidgets('lyric focus keeps far lines blurred and stays put when still', (
+    tester,
+  ) async {
+    Future<void> show(int d, {bool still = false}) => tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(disableAnimations: still),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: LyricFocus(distance: d, child: const Text('line')),
+        ),
+      ),
+    );
+    await show(0);
+    expect(find.byType(ImageFiltered), findsNothing);
+    await show(2);
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageFiltered), findsOneWidget);
+    await show(20, still: true);
+    await tester.pump();
+    final far = tester.widget<ImageFiltered>(find.byType(ImageFiltered));
+    expect(
+      far.imageFilter,
+      ImageFilter.blur(
+        sigmaX: LyricFocus.maxSigma,
+        sigmaY: LyricFocus.maxSigma,
+      ),
+    );
+    await show(-4, still: true);
+    await tester.pump();
+    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 0);
+  });
+
+  testWidgets('lyric blur gets room past the edges and taps still land', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 300,
+            height: 100,
+            child: LyricBleed(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => taps++,
+                child: const SizedBox.expand(key: Key('inner')),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final outer = tester.getRect(find.byType(LyricBleed));
+    final inner = tester.getRect(find.byKey(const Key('inner')));
+    expect(outer.width, 300);
+    expect(inner.width, 300 + 2 * LyricFocus.bleed);
+    expect(inner.left, outer.left - LyricFocus.bleed);
+    await tester.tapAt(outer.center);
+    expect(taps, 1);
+  });
+}
+
+class _Probe extends StatefulWidget {
+  const _Probe({super.key, required this.title});
+
+  final bool title;
+
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends State<_Probe> {
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }

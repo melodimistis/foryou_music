@@ -4,6 +4,8 @@ import '../../models/listening_stats.dart';
 import '../../models/playlist.dart';
 import '../../models/song.dart';
 import '../home_picks.dart';
+import '../../l10n/l10n.dart';
+import '../yoru_lines.dart';
 
 enum MessageKind { morning, nostalgia, lateNight, lyric, guess, hello, missYou }
 
@@ -44,7 +46,11 @@ class MessageInput {
 }
 
 class MessageWriter {
-  MessageWriter({this.days = 7, this.missYouAfter = const Duration(days: 30)});
+  MessageWriter({
+    this.days = 7,
+    this.missYouAfter = const Duration(days: 30),
+    this.words,
+  });
 
   static const firstId = 4100;
   static const missYouId = 4099;
@@ -53,31 +59,15 @@ class MessageWriter {
 
   final int days;
   final Duration missYouAfter;
+  final AppLocalizations? words;
+
+  AppLocalizations get _l => words ?? Language.current;
 
   static const _slots = {
     1: [20],
     2: [8, 20],
     3: [8, 16, 21],
   };
-
-  static const _weekdays = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
-
-  static const _hellos = [
-    'Got a song stuck in your head today?',
-    'Five minutes, one song. You deserve a little break :)',
-    'Your music is right here whenever you need it.',
-    'How was your day? Tell me with a song.',
-    'Quiet day? Let\'s fill it with something you love.',
-    'I picked nothing, you pick everything. Wanna play something?',
-  ];
 
   bool nightOwl(Map<String, ListeningStats> stats) {
     var night = 0;
@@ -144,10 +134,30 @@ class MessageWriter {
         id: missYouId,
         when: DateTime(away.year, away.month, away.day, 19),
         kind: MessageKind.missYou,
-        body: 'Hey, it\'s been a while... I kept your songs warm for you TwT',
+        body: _l.msgMissYou,
       ),
     );
     return messages;
+  }
+
+  YoruMessage headline(MessageInput input, {required DateTime now}) {
+    final hour = quarterOf(now);
+    final m = _pick(
+      input,
+      when: hour,
+      slot: 0,
+      last: false,
+      owl: nightOwl(input.stats),
+      used: <String>{},
+      random: Random(quarterSeed(now)),
+    );
+    return YoruMessage(
+      id: 0,
+      when: hour,
+      kind: m.kind,
+      body: m.body,
+      payload: m.payload,
+    );
   }
 
   ({MessageKind kind, String body, String payload}) _pick(
@@ -182,9 +192,10 @@ class MessageWriter {
       };
       if (m != null) return m;
     }
+    final hellos = phraseList(_l.msgHellos);
     return (
       kind: MessageKind.hello,
-      body: _hellos[random.nextInt(_hellos.length)],
+      body: hellos[random.nextInt(hellos.length)],
       payload: '',
     );
   }
@@ -210,14 +221,13 @@ class MessageWriter {
     ];
     final song = _fresh(played, used);
     if (song == null) return null;
-    final day = _weekdays[when.weekday - 1];
+    final day = phraseList(_l.weekdays)[when.weekday - 1];
     final weekend = when.weekday >= DateTime.saturday;
     final body = weekend
-        ? 'It\'s $day. No rush today, just "${song.title}" and you.'
+        ? _l.msgWeekend(day, song.title)
         : random.nextBool()
-        ? 'Good morning! Start your $day with "${song.title}", '
-              'it\'s been your go-to lately.'
-        : 'Morning! "${song.title}" is ready when you are :)';
+        ? _l.msgMorningGoTo(day, song.title)
+        : _l.msgMorningReady(song.title);
     return (
       kind: MessageKind.morning,
       body: body,
@@ -234,9 +244,7 @@ class MessageWriter {
     if (song == null) return null;
     return (
       kind: MessageKind.nostalgia,
-      body:
-          'Remember "${song.title}"? You used to play it a lot. '
-          'Want to hear it again?',
+      body: _l.msgNostalgia(song.title),
       payload: YoruMessage.songPayload(song.id),
     );
   }
@@ -252,9 +260,7 @@ class MessageWriter {
       if (!used.add('playlist:${p.playlist.id}')) continue;
       return (
         kind: MessageKind.lateNight,
-        body:
-            'Still up? "${p.playlist.name}" is here to keep your midnight '
-            'thoughts company.',
+        body: _l.msgLateNightPlaylist(p.playlist.name),
         payload: YoruMessage.playlistPayload(p.playlist.id),
       );
     }
@@ -266,8 +272,7 @@ class MessageWriter {
     if (song == null) return null;
     return (
       kind: MessageKind.lateNight,
-      body:
-          'Can\'t sleep? "${song.title}" again, like always. I\'ll stay up too.',
+      body: _l.msgLateNightSong(song.title),
       payload: YoruMessage.songPayload(song.id),
     );
   }
@@ -286,9 +291,8 @@ class MessageWriter {
       return (
         kind: MessageKind.lyric,
         body: random.nextBool()
-            ? '"$line..." Still stuck in your head? Let\'s sing '
-                  '"${song.title}" together.'
-            : '"$line..." Oof, that one hits. Play "${song.title}" with me?',
+            ? _l.msgLyricSing(line, song.title)
+            : _l.msgLyricHits(line, song.title),
         payload: YoruMessage.songPayload(id),
       );
     }
@@ -319,9 +323,7 @@ class MessageWriter {
     final initial = names[top.key]!.characters.first.toUpperCase();
     return (
       kind: MessageKind.guess,
-      body:
-          'Guess who\'s been on repeat this week? Starts with "$initial"... '
-          'Tap to find out :P',
+      body: _l.msgGuess(initial),
       payload: YoruMessage.artistPayload(top.key),
     );
   }

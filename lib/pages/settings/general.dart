@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/motion.dart';
+import '../../l10n/l10n.dart';
 import '../../providers/settings_controller.dart';
 import '../../providers/update_controller.dart';
 import '../../providers/yoru_controller.dart';
 import '../../services/yoru_messages/yoru_messenger.dart';
-import '../../app/theme.dart';
+import '../../widgets/glass_popup.dart';
 import '../../widgets/settings_scaffold.dart';
 import '../yoru.dart';
 import '../../widgets/rounded_ink.dart';
+import '../../desktop_windows/window_hub.dart';
 
 class GeneralPage extends StatelessWidget {
   const GeneralPage({super.key});
@@ -23,17 +25,17 @@ class GeneralPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
+    final windows = context.read<WindowHub?>();
+    final l = context.l;
     return SettingsScaffold(
-      title: 'General',
+      title: l.settingsGeneral,
       children: [
+        const _LanguageTile(),
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Check for updates', style: _title),
-            subtitle: const Text(
-              'Only asks GitHub if a new version exists. Nothing about you is sent.',
-              style: _subtitle,
-            ),
+            title: Text(l.checkUpdatesTitle, style: _title),
+            subtitle: Text(l.checkUpdatesBody, style: _subtitle),
             value: settings.autoUpdate,
             onChanged: settings.setAutoUpdate,
           ),
@@ -41,12 +43,8 @@ class GeneralPage extends StatelessWidget {
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Tell me about small updates', style: _title),
-            subtitle: const Text(
-              'Small updates only bring fixes and little extras, and you hear '
-              'about each one once. Bigger updates are always shown.',
-              style: _subtitle,
-            ),
+            title: Text(l.smallUpdatesTitle, style: _title),
+            subtitle: Text(l.smallUpdatesBody, style: _subtitle),
             value: settings.smallUpdates,
             onChanged: settings.autoUpdate ? settings.setSmallUpdates : null,
           ),
@@ -55,11 +53,8 @@ class GeneralPage extends StatelessWidget {
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Haptic feedback', style: _title),
-            subtitle: const Text(
-              'A light tap when you favourite, open a menu or jump by letter.',
-              style: _subtitle,
-            ),
+            title: Text(l.hapticsTitle, style: _title),
+            subtitle: Text(l.hapticsBody, style: _subtitle),
             value: settings.haptics,
             onChanged: settings.setHaptics,
           ),
@@ -67,24 +62,50 @@ class GeneralPage extends StatelessWidget {
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Skip welcome screen', style: _title),
-            subtitle: const Text(
-              'Open straight to Home, without the greeting.',
-              style: _subtitle,
-            ),
+            title: Text(l.skipWelcomeTitle, style: _title),
+            subtitle: Text(l.skipWelcomeBody, style: _subtitle),
             value: settings.skipWelcome,
             onChanged: settings.setSkipWelcome,
           ),
         ),
+        if (windows != null) ...[
+          TileBleed(
+            child: SwitchListTile(
+              contentPadding: TileBleed.padding,
+              title: Text(l.windowSystemFrameTitle, style: _title),
+              subtitle: Text(
+                windows.frameNeedsRestart
+                    ? l.windowReopenToApply
+                    : l.windowSystemFrameBody,
+                style: _subtitle,
+              ),
+              value: settings.systemFrame,
+              onChanged: settings.setSystemFrame,
+            ),
+          ),
+          TileBleed(
+            child: SwitchListTile(
+              contentPadding: TileBleed.padding,
+              title: Text(l.playerOnTopTitle, style: _title),
+              subtitle: Text(
+                windows.onTopIgnored
+                    ? l.playerOnTopUnsupported
+                    : windows.onTopNeedsRestart
+                    ? l.windowReopenToApply
+                    : l.playerOnTopBody,
+                style: _subtitle,
+              ),
+              value: settings.playerOnTop,
+              onChanged: windows.setOnTop,
+            ),
+          ),
+        ],
         if (YoruMessenger.supported) const _YoruMessagesTiles(),
         TileBleed(
           child: ListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Yoru', style: _title),
-            subtitle: const Text(
-              'Your listening companion and its greetings.',
-              style: _subtitle,
-            ),
+            title: Text(l.yoru, style: _title),
+            subtitle: Text(l.yoruTileBody, style: _subtitle),
             trailing: const Icon(
               Icons.chevron_right_rounded,
               color: Colors.white38,
@@ -98,15 +119,20 @@ class GeneralPage extends StatelessWidget {
   }
 }
 
-String lastCheckedLabel(DateTime? last, DateTime now) {
-  if (last == null) return 'Never checked';
+String lastCheckedLabel(
+  DateTime? last,
+  DateTime now, [
+  AppLocalizations? words,
+]) {
+  final l = words ?? Language.english;
+  if (last == null) return l.neverChecked;
   final d = now.difference(last);
-  if (d.inMinutes < 1) return 'Last checked just now';
-  if (d.inHours < 1) return 'Last checked ${d.inMinutes} min ago';
-  if (d.inDays < 1) return 'Last checked ${d.inHours} h ago';
-  if (d.inDays == 1) return 'Last checked yesterday';
-  if (d.inDays < 30) return 'Last checked ${d.inDays} days ago';
-  return 'Last checked ${last.day}/${last.month}/${last.year}';
+  if (d.inMinutes < 1) return l.checkedJustNow;
+  if (d.inHours < 1) return l.checkedMinutesAgo('${d.inMinutes}');
+  if (d.inDays < 1) return l.checkedHoursAgo('${d.inHours}');
+  if (d.inDays == 1) return l.checkedYesterday;
+  if (d.inDays < 30) return l.checkedDaysAgo('${d.inDays}');
+  return l.checkedOn('${last.day}/${last.month}/${last.year}');
 }
 
 class _CheckNowTile extends StatelessWidget {
@@ -119,16 +145,17 @@ class _CheckNowTile extends StatelessWidget {
     final updates = context.watch<UpdateController>();
     final progress = updates.downloadProgress;
     final busy = updates.checking || progress != null;
+    final l = context.l;
     return TileBleed(
       child: ListTile(
         contentPadding: TileBleed.padding,
-        title: const Text('Check now', style: GeneralPage._title),
+        title: Text(l.checkNow, style: GeneralPage._title),
         subtitle: Text(
           progress != null
-              ? 'Downloading update ${(progress * 100).floor()}%'
+              ? l.downloadingUpdate('${(progress * 100).floor()}')
               : updates.checking
-              ? 'Asking GitHub...'
-              : lastCheckedLabel(last, DateTime.now()),
+              ? l.askingGithub
+              : lastCheckedLabel(last, DateTime.now(), l),
           style: GeneralPage._subtitle,
         ),
         trailing: busy
@@ -150,35 +177,17 @@ class _CheckNowTile extends StatelessWidget {
 class _YoruMessagesTiles extends StatelessWidget {
   const _YoruMessagesTiles();
 
-  static String _label(int n) => n == 1 ? 'Once a day' : '$n times a day';
-
   Future<void> _pick(BuildContext context) async {
     final settings = context.read<SettingsController>();
-    final chosen = await showDialog<int>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Messages from Yoru'),
-        children: [
-          for (final n in const [1, 2, 3])
-            DialogChoice(
-              onPressed: () => Navigator.of(context).pop(n),
-              child: Row(
-                children: [
-                  Icon(
-                    n == settings.messagesPerDay
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_off_rounded,
-                    color: Colors.white70,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(_label(n), style: GeneralPage._title),
-                ],
-              ),
-            ),
-        ],
-      ),
+    final l = context.l;
+    final chosen = await askChoice<int>(
+      context,
+      title: l.yoruMessagesTitle,
+      current: settings.messagesPerDay,
+      choices: [
+        for (final n in const [1, 2, 3])
+          (value: n, label: l.messagesPerDay(n), detail: null),
+      ],
     );
     if (chosen != null) await settings.setMessagesPerDay(chosen);
   }
@@ -188,17 +197,15 @@ class _YoruMessagesTiles extends StatelessWidget {
     final settings = context.watch<SettingsController>();
     final yoruOn = context.select<YoruController, bool>((y) => y.enabled);
     final on = yoruOn && settings.yoruMessages;
+    final l = context.l;
     return Column(
       children: [
         TileBleed(
           child: SwitchListTile(
             contentPadding: TileBleed.padding,
-            title: const Text('Messages from Yoru', style: GeneralPage._title),
+            title: Text(l.yoruMessagesTitle, style: GeneralPage._title),
             subtitle: Text(
-              yoruOn
-                  ? 'Little notes about your music. Written on your phone from '
-                        'your listening, never sent anywhere.'
-                  : 'Turn on Yoru to get messages.',
+              yoruOn ? l.yoruMessagesBody : l.yoruMessagesOff,
               style: GeneralPage._subtitle,
             ),
             value: on,
@@ -209,9 +216,9 @@ class _YoruMessagesTiles extends StatelessWidget {
           TileBleed(
             child: ListTile(
               contentPadding: TileBleed.padding,
-              title: const Text('How often', style: GeneralPage._title),
+              title: Text(l.howOften, style: GeneralPage._title),
               subtitle: Text(
-                _label(settings.messagesPerDay),
+                l.messagesPerDay(settings.messagesPerDay),
                 style: GeneralPage._subtitle,
               ),
               trailing: const Icon(
@@ -222,6 +229,50 @@ class _YoruMessagesTiles extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _LanguageTile extends StatelessWidget {
+  const _LanguageTile();
+
+  Future<void> _pick(BuildContext context) async {
+    final settings = context.read<SettingsController>();
+    final l = context.l;
+    final current = settings.language;
+    final chosen = await askChoice<String>(
+      context,
+      title: l.languageTitle,
+      current: current,
+      choices: [
+        (value: Language.system, label: l.languageSystem, detail: null),
+        for (final lang in Language.all)
+          (value: lang.code, label: lang.name, detail: null),
+      ],
+    );
+    if (chosen != null && chosen != current) {
+      await settings.setLanguage(chosen);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final code = context.select<SettingsController, String>((s) => s.language);
+    final l = context.l;
+    return TileBleed(
+      child: ListTile(
+        contentPadding: TileBleed.padding,
+        title: Text(l.languageTitle, style: GeneralPage._title),
+        subtitle: Text(
+          Language.byCode(code)?.name ?? l.languageSystem,
+          style: GeneralPage._subtitle,
+        ),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          color: Colors.white38,
+        ),
+        onTap: () => _pick(context),
+      ),
     );
   }
 }

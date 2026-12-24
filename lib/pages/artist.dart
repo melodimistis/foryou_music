@@ -1,5 +1,6 @@
+import '../app/scroll_behavior.dart';
+import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -18,11 +19,17 @@ import '../services/haptics.dart';
 import '../widgets/collection_view.dart';
 import '../widgets/context_menu.dart';
 import '../widgets/cover_art.dart';
+import '../widgets/cover_flight.dart';
 import '../widgets/detail_scaffold.dart';
 import '../widgets/menu_actions.dart';
+import '../widgets/mini_shell.dart';
 import '../widgets/song_swipe.dart';
 import '../widgets/top_navbar.dart';
 import 'album.dart';
+import '../l10n/l10n.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import '../widgets/app_glass.dart';
+import '../widgets/rounded_ink.dart';
 
 List<Song> topSongsOf(Artist artist) => List.of(artist.songs)
   ..sort((a, b) {
@@ -66,19 +73,18 @@ class _ArtistPageState extends State<ArtistPage> {
     );
 
     if (artist == null) {
-      return const DetailScaffold(
-        title: 'Artists',
+      return DetailScaffold(
+        title: context.l.viewArtists,
         body: Center(
           child: Text(
-            'This artist is no longer in your library',
-            style: TextStyle(color: Colors.white38, fontFamily: 'Inter'),
+            context.l.artistGone,
+            style: const TextStyle(color: Colors.white38, fontFamily: 'Inter'),
           ),
         ),
       );
     }
 
     final size = MediaQuery.sizeOf(context);
-    final wide = size.width >= DetailScaffold.wideBreakpoint;
     final heroHeight = math.min(size.width * 1.05, size.height * 0.62);
     final top = topSongsOf(artist);
 
@@ -90,7 +96,6 @@ class _ArtistPageState extends State<ArtistPage> {
         artist: artist,
         heroHeight: heroHeight,
         top: top,
-        wide: wide,
         blur: snap.data,
       ),
     );
@@ -101,49 +106,50 @@ class _ArtistPageState extends State<ArtistPage> {
     required Artist artist,
     required double heroHeight,
     required List<Song> top,
-    required bool wide,
     required BlurredCover? blur,
   }) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      extendBody: true,
-      bottomNavigationBar: wide ? null : const DetailDock(),
-      body: Stack(
-        children: [
-          Positioned.fill(child: _Backdrop(blur: blur)),
-          Builder(
-            builder: (context) => CustomScrollView(
-              controller: _scroll,
-              slivers: [
-                SliverToBoxAdapter(
-                  child: _Hero(
-                    artist: artist,
-                    height: heroHeight,
-                    scroll: _scroll,
-                    top: top,
-                    blur: blur,
+    return MiniShell(
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        extendBody: true,
+        bottomNavigationBar: DetailDock.on(context),
+        body: Stack(
+          children: [
+            Positioned.fill(child: _Backdrop(blur: blur)),
+            Builder(
+              builder: (context) => CustomScrollView(
+                controller: _scroll,
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _Hero(
+                      artist: artist,
+                      height: heroHeight,
+                      scroll: _scroll,
+                      top: top,
+                      blur: blur,
+                    ),
                   ),
-                ),
-                SliverToBoxAdapter(
-                  child: _TopSongsCard(artist: artist, top: top),
-                ),
-                if (artist.albums.isNotEmpty)
-                  SliverToBoxAdapter(child: _Albums(albums: artist.albums)),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: MediaQuery.paddingOf(context).bottom + 24,
+                  SliverToBoxAdapter(
+                    child: _TopSongsCard(artist: artist, top: top),
                   ),
-                ),
-              ],
+                  if (artist.albums.isNotEmpty)
+                    SliverToBoxAdapter(child: _Albums(albums: artist.albums)),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: MediaQuery.paddingOf(context).bottom + 24,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          _TopBar(
-            scroll: _scroll,
-            heroHeight: heroHeight,
-            songIds: [for (final s in artist.songs) s.id],
-            artistId: artist.id,
-          ),
-        ],
+            _TopBar(
+              scroll: _scroll,
+              heroHeight: heroHeight,
+              songIds: [for (final s in artist.songs) s.id],
+              artistId: artist.id,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -279,8 +285,9 @@ class _Hero extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   [
-                    if (artist.genres.isNotEmpty) joinNatural(artist.genres),
-                    '$count ${count == 1 ? 'song' : 'songs'}',
+                    if (artist.genres.isNotEmpty)
+                      joinNatural(artist.genres, context.l),
+                    context.l.songCount(count),
                   ].join(' · '),
                   style: const TextStyle(
                     color: Colors.white,
@@ -319,7 +326,9 @@ class _HeroButtons extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         GlassCircle(
-          tooltip: allFav ? 'Unfavorite all' : 'Favorite all',
+          tooltip: allFav
+              ? context.l.unfavouriteAllShort
+              : context.l.favouriteAllShort,
           blur: false,
           icon: allFav ? Icons.star_rounded : Icons.star_outline_rounded,
           onPressed: () {
@@ -329,13 +338,16 @@ class _HeroButtons extends StatelessWidget {
         ),
         const SizedBox(width: 22),
         Tooltip(
-          message: 'Play',
+          message: context.l.play,
           child: Material(
             color: Colors.white,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () {
+                if (player.sharing) {
+                  return unawaited(player.playCollection(top));
+                }
                 if (player.shuffle) player.toggleShuffle();
                 player.playQueue(top);
               },
@@ -352,7 +364,7 @@ class _HeroButtons extends StatelessWidget {
         ),
         const SizedBox(width: 22),
         GlassCircle(
-          tooltip: 'Shuffle',
+          tooltip: context.l.shuffle,
           blur: false,
           icon: Icons.shuffle_rounded,
           onPressed: () => player.playShuffled(artist.songs),
@@ -381,7 +393,7 @@ class GlassCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final face = Material(
-      color: Colors.white.withValues(alpha: blur ? 0.16 : 0.2),
+      color: Colors.white.withValues(alpha: blur ? 0.06 : 0.2),
       shape: CircleBorder(
         side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
       ),
@@ -394,14 +406,9 @@ class GlassCircle extends StatelessWidget {
         ),
       ),
     );
-    final button = ClipOval(
-      child: blur
-          ? BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: face,
-            )
-          : face,
-    );
+    final button = blur
+        ? AppGlass.surface(shape: const LiquidOval(), child: face)
+        : ClipOval(child: face);
     return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
@@ -458,20 +465,23 @@ class _TopSongsCard extends StatelessWidget {
             InkWell(
               borderRadius: BorderRadius.circular(12),
               onTap: () => _seeAll(context),
-              child: const Padding(
-                padding: EdgeInsets.fromLTRB(12, 10, 12, 6),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
                 child: Row(
                   children: [
                     Text(
-                      'Top Songs',
-                      style: TextStyle(
+                      context.l.topSongs,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontFamily: 'Inter',
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: Colors.white70),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Colors.white70,
+                    ),
                   ],
                 ),
               ),
@@ -497,7 +507,7 @@ class _TopSongsCard extends StatelessWidget {
                 child: TextButton(
                   onPressed: () => _seeAll(context),
                   child: Text(
-                    'See all ${top.length}',
+                    context.l.seeAll('${top.length}'),
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       fontWeight: FontWeight.w700,
@@ -597,11 +607,11 @@ class _Albums extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(24, 18, 24, 10),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
           child: Text(
-            'Albums',
-            style: TextStyle(
+            context.l.viewAlbums,
+            style: const TextStyle(
               color: Colors.white,
               fontFamily: 'Inter',
               fontSize: 20,
@@ -611,22 +621,25 @@ class _Albums extends StatelessWidget {
         ),
         SizedBox(
           height: 172,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            itemCount: albums.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (context, i) {
-              final album = albums[i];
-              return MenuTarget(
-                actions: (context) =>
-                    songsActions(context, [for (final s in album.songs) s.id]),
-                child: _AlbumTile(
-                  album: album,
-                  onTap: () => AlbumPage.open(context, album),
-                ),
-              );
-            },
+          child: DragScroll(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              itemCount: albums.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) {
+                final album = albums[i];
+                return MenuTarget(
+                  actions: (context) => songsActions(context, [
+                    for (final s in album.songs) s.id,
+                  ]),
+                  child: _AlbumTile(
+                    album: album,
+                    onTap: (cover) => AlbumPage.open(context, album, cover),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -638,40 +651,49 @@ class _AlbumTile extends StatelessWidget {
   const _AlbumTile({required this.album, required this.onTap});
 
   final Album album;
-  final VoidCallback onTap;
+  final ValueChanged<CoverFlight> onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        width: 120,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CoverArt(coverKey: album.coverKey, size: 120, radius: 10),
-            const SizedBox(height: 6),
-            Text(
-              album.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontFamily: 'Inter',
-                fontSize: 14,
-              ),
-            ),
-            if (album.year != null)
-              Text(
-                '${album.year}',
-                style: const TextStyle(
-                  color: Colors.white54,
-                  fontFamily: 'Inter',
-                  fontSize: 12,
+    return CoverTakeoff(
+      cover: CoverArt(coverKey: album.coverKey, size: 120, radius: 10),
+      builder: (context, flight, cover) => Align(
+        alignment: Alignment.topLeft,
+        widthFactor: 1,
+        child: RoomyInk(
+          onTap: () => onTap(flight),
+          room: RoomyInk.card,
+          borderRadius: RoomyInk.cardRadius,
+          child: SizedBox(
+            width: 120,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                cover,
+                const SizedBox(height: 6),
+                Text(
+                  album.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'Inter',
+                    fontSize: 14,
+                  ),
                 ),
-              ),
-          ],
+                if (album.year != null)
+                  Text(
+                    '${album.year}',
+                    style: const TextStyle(
+                      color: Colors.white54,
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -712,9 +734,9 @@ class _TopBar extends StatelessWidget {
                 child: Opacity(
                   opacity: t,
                   child: GlassTopBar(
-                    title: 'Artists',
+                    title: context.l.viewArtists,
                     leading: IconButton(
-                      tooltip: 'Back',
+                      tooltip: context.l.back,
                       icon: const Icon(
                         Icons.arrow_back_ios_new_rounded,
                         color: Colors.white,
@@ -740,7 +762,7 @@ class _TopBar extends StatelessWidget {
                     child: Row(
                       children: [
                         GlassCircle(
-                          tooltip: 'Back',
+                          tooltip: context.l.back,
                           icon: Icons.arrow_back_ios_new_rounded,
                           size: 40,
                           onPressed: () => Navigator.of(context).maybePop(),
@@ -748,7 +770,7 @@ class _TopBar extends StatelessWidget {
                         const Spacer(),
                         Builder(
                           builder: (context) => GlassCircle(
-                            tooltip: 'More',
+                            tooltip: context.l.more,
                             icon: Icons.more_horiz_rounded,
                             size: 40,
                             onPressed: () {
@@ -795,11 +817,14 @@ class ArtistSongsPage extends StatelessWidget {
       (l) => l.artistById(artistId),
     );
     if (artist == null) {
-      return const DetailScaffold(title: 'Artists', body: SizedBox.shrink());
+      return DetailScaffold(
+        title: context.l.viewArtists,
+        body: const SizedBox.shrink(),
+      );
     }
     final ids = [for (final s in artist.songs) s.id];
     return DetailScaffold(
-      title: 'Artists',
+      title: context.l.viewArtists,
       trailing: MenuButton(
         actions: (context) => [
           ...songsActions(context, ids),
@@ -808,8 +833,8 @@ class ArtistSongsPage extends StatelessWidget {
       ),
       body: CollectionView(
         title: artist.name,
-        subtitle: 'All songs',
-        meta: joinNatural(artist.genres),
+        subtitle: context.l.allSongs,
+        meta: joinNatural(artist.genres, context.l),
         coverKey: artist.coverKey,
         songs: topSongsOf(artist),
       ),

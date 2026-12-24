@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foryou_music/l10n/l10n.dart';
 import 'package:foryou_music/models/music_source.dart';
 import 'package:foryou_music/pages/onboarding.dart';
 import 'package:foryou_music/providers/library_controller.dart';
@@ -129,7 +130,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.byType(ImageFiltered), findsNothing);
-    expect(find.text(IntroLogo.tagline), findsOneWidget);
+    expect(find.text(Language.english.tagline), findsOneWidget);
     await tester.tap(find.text('Get started'));
     expect(started, 1);
   });
@@ -199,6 +200,53 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
   });
 
+  testWidgets('sideways, the logo, the words and the buttons never overlap', (
+    tester,
+  ) async {
+    await open(tester);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(640, 320);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      app(
+        OnboardingPage(
+          withYoru: true,
+          addFolder: (_) async {},
+          home: (_) => const SizedBox(),
+        ),
+      ),
+    );
+    await tester.tapAt(const Offset(320, 100));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    final logo = tester.getRect(find.byType(Image));
+    final tagline = tester.getRect(find.text(Language.english.tagline));
+    final motto = tester.getRect(find.text(Language.english.motto));
+    final start = tester.getRect(find.byType(FilledButton));
+    expect(logo.right, lessThan(tagline.left));
+    expect(logo.right, lessThan(start.left));
+    expect(tagline.bottom, lessThanOrEqualTo(motto.top));
+    expect(motto.bottom, lessThan(start.top));
+    expect(start.bottom, lessThan(320));
+
+    await tap(tester, find.byType(FilledButton));
+    for (var step = 0; step < 3; step++) {
+      expect(tester.takeException(), isNull, reason: 'step $step');
+      final next = tester.getRect(find.byType(FilledButton));
+      final content = tester.getRect(find.byType(ListView));
+      expect(next.bottom, lessThanOrEqualTo(320));
+      expect(content.bottom, lessThanOrEqualTo(next.top));
+      expect(content.height, greaterThan(320 * 0.6));
+      if (step == 1) {
+        final later = find.byType(TextButton);
+        expect(tester.getRect(later).right, lessThan(next.left));
+        await tap(tester, later);
+      }
+      if (step == 0) await tap(tester, find.byType(FilledButton));
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('without Yoru the music step finishes the onboarding', (
     tester,
   ) async {
@@ -243,7 +291,7 @@ void main() {
       await Future<void>.delayed(wait);
     });
     await tester.pump();
-    expect(notices.current?.message, Tip.songMenu.touch);
+    expect(notices.current?.message, Tip.songMenu.touch(Language.english));
 
     notices.dismiss(notices.current!.id);
     await tester.runAsync(() async {
