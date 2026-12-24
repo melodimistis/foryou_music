@@ -3,6 +3,7 @@ import 'package:foryou_music/app/layout.dart';
 import 'package:foryou_music/app/theme.dart';
 import 'package:foryou_music/widgets/mini_shell.dart';
 import 'package:foryou_music/widgets/top_navbar.dart';
+import 'faded_edges.dart';
 
 class SettingsScaffold extends StatelessWidget {
   final String title;
@@ -37,9 +38,11 @@ class SettingsScaffold extends StatelessWidget {
             ),
           ),
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          children: children,
+        body: ScrollFade(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+            children: children,
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import '../app/layout.dart';
 import '../l10n/l10n.dart';
 import 'app_glass.dart';
 import 'rounded_ink.dart';
+import 'faded_edges.dart';
 
 typedef PopupAction = ({String label, VoidCallback onPressed});
 
@@ -172,7 +173,9 @@ class GlassPopup extends StatelessWidget {
             final content = low
                 ? _low(bounded: bounded)
                 : _tall(bounded: bounded, small: mini);
-            return bounded ? content : SingleChildScrollView(child: content);
+            return bounded
+                ? content
+                : ScrollFade(child: SingleChildScrollView(child: content));
           },
         ),
       ),
@@ -223,11 +226,13 @@ class GlassPopup extends StatelessWidget {
     if (!bounded) return padded;
     if (!scroll) return Flexible(child: padded);
     return Flexible(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [...above, padded],
+      child: ScrollFade(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [...above, padded],
+          ),
         ),
       ),
     );

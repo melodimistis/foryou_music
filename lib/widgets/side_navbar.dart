@@ -3,6 +3,7 @@ import 'package:foryou_music/app/theme.dart';
 import 'package:foryou_music/pages/libraries.dart';
 import 'package:foryou_music/providers/shell_controller.dart';
 import '../l10n/l10n.dart';
+import 'faded_edges.dart';
 
 class SideNavbar extends StatelessWidget {
   final int currentIndex;
@@ -42,10 +43,12 @@ class SideNavbar extends StatelessWidget {
       child: SafeArea(
         right: false,
         child: LayoutBuilder(
-          builder: (context, c) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: c.maxHeight),
-              child: _content(context),
+          builder: (context, c) => ScrollFade(
+            child: SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: c.maxHeight),
+                child: _content(context),
+              ),
             ),
           ),
         ),

@@ -455,6 +455,7 @@ class _CardRows extends StatelessWidget {
         final size = CardGrid.sizeFor(width, columns);
         final rows = (count / columns).ceil();
         return FastScrollList(
+          under: _underHeader(context),
           padding: padding,
           itemCount: rows,
           labelOf: (i) => labelOf(i * columns),
@@ -841,6 +842,9 @@ class _ViewTitle extends StatelessWidget {
   }
 }
 
+double _underHeader(BuildContext context) =>
+    AppLayout.on(context) == AppLayout.desktop ? _HeaderSpace.of(context) : 0;
+
 EdgeInsets _listPadding(BuildContext context) => EdgeInsets.fromLTRB(
   16,
   _HeaderSpace.of(context) + 4,
@@ -874,6 +878,7 @@ class _SongList extends StatelessWidget {
       },
     );
     return FastScrollList(
+      under: _underHeader(context),
       padding: _listPadding(context),
       itemCount: songs.length,
       prototypeItem: MediaRow.prototype,
@@ -972,6 +977,7 @@ class _ArtistList extends StatelessWidget {
       );
     }
     return FastScrollList(
+      under: _underHeader(context),
       padding: _listPadding(context),
       itemCount: artists.length,
       prototypeItem: MediaRow.prototype,

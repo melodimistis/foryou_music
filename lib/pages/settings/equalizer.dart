@@ -1,4 +1,3 @@
-import '../../app/scroll_behavior.dart';
 import 'dart:math';
 
 import 'package:file_picker/file_picker.dart';
@@ -12,6 +11,7 @@ import '../../providers/equalizer_controller.dart';
 import '../../providers/notice_controller.dart';
 import '../../services/audio/autoeq_parser.dart';
 import '../../services/audio/eq_curve.dart';
+import '../../widgets/faded_edges.dart';
 import '../../widgets/glass_popup.dart';
 import '../../widgets/info_blocks.dart';
 import '../../widgets/settings_scaffold.dart';
@@ -551,7 +551,7 @@ class _EqualizerPageState extends State<EqualizerPage> {
           ),
         ),
         const SizedBox(height: 8),
-        DragScroll(
+        ShelfScroll(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(

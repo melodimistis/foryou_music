@@ -1,4 +1,3 @@
-import '../app/scroll_behavior.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,6 +8,8 @@ import 'cover_art.dart';
 import 'cover_flight.dart';
 import '../l10n/l10n.dart';
 import 'rounded_ink.dart';
+import 'faded_edges.dart';
+import 'tips.dart';
 
 class CollectionCard extends StatelessWidget {
   const CollectionCard({
@@ -255,6 +256,8 @@ class Shelf extends StatelessWidget {
     this.extraHeight = CollectionCard.textHeight,
   });
 
+  static const edge = 24.0;
+
   final int itemCount;
   final Widget Function(BuildContext context, int index, double size)
   itemBuilder;
@@ -263,15 +266,23 @@ class Shelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bleed = Tip.onTouch ? 0.0 : edge;
     return SizedBox(
       height: size + roomForText(context, extraHeight),
-      child: DragScroll(
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          itemCount: itemCount,
-          separatorBuilder: (_, _) => const SizedBox(width: 14),
-          itemBuilder: (context, i) => itemBuilder(context, i, size),
+      child: LayoutBuilder(
+        builder: (context, c) => OverflowBox(
+          minWidth: c.maxWidth + bleed * 2,
+          maxWidth: c.maxWidth + bleed * 2,
+          child: ShelfScroll(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              padding: EdgeInsets.symmetric(horizontal: bleed),
+              itemCount: itemCount,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) => itemBuilder(context, i, size),
+            ),
+          ),
         ),
       ),
     );

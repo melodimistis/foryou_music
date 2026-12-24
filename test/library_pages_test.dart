@@ -21,6 +21,7 @@ import 'package:foryou_music/providers/library_controller.dart';
 import 'package:foryou_music/widgets/collection_grid.dart';
 import 'package:foryou_music/widgets/collection_view.dart';
 import 'package:foryou_music/widgets/cover_art.dart';
+import 'package:foryou_music/widgets/faded_edges.dart';
 import 'package:foryou_music/widgets/side_navbar.dart';
 import 'package:foryou_music/widgets/song_swipe.dart';
 import 'package:foryou_music/providers/notice_controller.dart';
@@ -1732,6 +1733,94 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await tearDownLibrary(tester);
+  });
+
+  testWidgets('the desktop song list fades right under its header', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    await setUpLibrary(tester);
+    tester.view.physicalSize = const Size(1000, 560);
+    final view = ValueNotifier<LibraryView?>(LibraryView.songs);
+    await tester.pumpWidget(app(Scaffold(body: LibrariesPage(view: view))));
+    await settle(tester);
+    final edges = find.byWidgetPredicate(
+      (w) => w is FadedEdges && w.axis == Axis.vertical,
+    );
+    final first = tester.getRect(find.byType(MediaRow).first);
+    final under = tester.widget<FadedEdges>(edges).under;
+    expect(under, greaterThan(40));
+    expect(first.top, closeTo(under + 4, 0.5));
+    tester
+        .state<ScrollableState>(
+          find.descendant(of: edges, matching: find.byType(Scrollable)),
+        )
+        .position
+        .jumpTo(90);
+    await settle(tester);
+    expect(tester.widget<FadedEdges>(edges).start, 40);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tearDownLibrary(tester);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the desktop queue fades only where songs are hidden', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    await setUpLibrary(tester);
+    tester.view.physicalSize = const Size(1000, 700);
+    await tester.runAsync(() => player.playQueue(library.songs));
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: Stack(
+            children: [
+              Positioned(
+                left: 50,
+                width: 900,
+                bottom: 16,
+                child: PlayerPill(onOpen: (_) {}, onDock: () {}, room: 668),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.byTooltip('Queue'));
+    await tester.pumpAndSettle();
+    final list = find.byType(QueueList);
+    (double, double) fade() {
+      final edges = tester.widget<FadedEdges>(
+        find.descendant(of: list, matching: find.byType(FadedEdges)),
+      );
+      return (edges.start, edges.end);
+    }
+
+    final scroll = tester
+        .state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)),
+        )
+        .position;
+    expect(fade(), (0.0, 40.0));
+    scroll.jumpTo(200);
+    await tester.pumpAndSettle();
+    expect(fade(), (40.0, 40.0));
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(fade(), (40.0, 0.0));
+    await tester.runAsync(
+      () => player.playQueue(library.songs.take(2).toList()),
+    );
+    await tester.pumpAndSettle();
+    expect(fade(), (0.0, 0.0));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    await tearDownLibrary(tester);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets(

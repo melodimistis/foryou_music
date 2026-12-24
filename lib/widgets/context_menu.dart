@@ -6,6 +6,7 @@ import '../services/haptics.dart';
 import '../l10n/l10n.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'app_glass.dart';
+import 'faded_edges.dart';
 
 class MenuAction {
   const MenuAction(this.label, this.icon, this.onSelected);
@@ -140,50 +141,53 @@ class MenuOverlay extends StatelessWidget {
               child: AppGlass.surface(
                 shape: const LiquidRoundedSuperellipse(borderRadius: 16),
                 shade: AppGlass.menuShade,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final a in actions)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: InkWell(
-                            onTap: () => Navigator.of(context).pop(a),
-                            borderRadius: BorderRadius.circular(12),
-                            child: SizedBox(
-                              height: itemHeight,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        a.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontFamily: 'Inter',
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
+                child: ScrollFade(
+                  reach: 24,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final a in actions)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: InkWell(
+                              onTap: () => Navigator.of(context).pop(a),
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                height: itemHeight,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          a.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontFamily: 'Inter',
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    Icon(
-                                      a.icon,
-                                      color: Colors.white70,
-                                      size: 18,
-                                    ),
-                                  ],
+                                      Icon(
+                                        a.icon,
+                                        color: Colors.white70,
+                                        size: 18,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

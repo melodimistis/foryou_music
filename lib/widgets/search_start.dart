@@ -1,4 +1,3 @@
-import '../app/scroll_behavior.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -22,6 +21,7 @@ import 'menu_actions.dart';
 import '../l10n/l10n.dart';
 import 'yoru_typing.dart';
 import 'rounded_ink.dart';
+import 'faded_edges.dart';
 
 class RecentSearch {
   RecentSearch._();
@@ -96,67 +96,72 @@ class SearchStart extends StatelessWidget {
 
     if (recents.isEmpty && pick == null && browse.isEmpty) return empty;
 
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        if (recents.isNotEmpty) ...[
-          _Heading(
-            l.recentSearches,
-            action: TextButton(
-              onPressed: () => settings?.clearSearches(),
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.white54,
-                visualDensity: VisualDensity.compact,
-              ),
-              child: Text(l.clear, style: const TextStyle(fontFamily: 'Inter')),
-            ),
-          ),
-          for (final (key, row) in recents)
-            Row(
-              key: ValueKey(key),
-              children: [
-                Expanded(child: row),
-                IconButton(
-                  tooltip: l.remove,
-                  icon: const Icon(Icons.close_rounded, size: 18),
-                  color: Colors.white38,
-                  onPressed: () => settings?.forgetSearch(key),
+    return ScrollFade(
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          if (recents.isNotEmpty) ...[
+            _Heading(
+              l.recentSearches,
+              action: TextButton(
+                onPressed: () => settings?.clearSearches(),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white54,
+                  visualDensity: VisualDensity.compact,
                 ),
-              ],
+                child: Text(
+                  l.clear,
+                  style: const TextStyle(fontFamily: 'Inter'),
+                ),
+              ),
             ),
-        ],
-        if (pick != null) ...[
-          _Heading(l.forYouRightNow),
-          PickShelf(pick: pick),
-        ],
-        if (browse.isNotEmpty) ...[
-          _Heading(l.browse),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final a in browse.take(browseLimit))
-                  ActionChip(
-                    label: Text(a.name),
-                    labelStyle: const TextStyle(
-                      color: Colors.white,
-                      fontFamily: 'Inter',
-                      fontSize: 13,
-                    ),
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
-                    side: BorderSide.none,
-                    shape: const StadiumBorder(),
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onPressed: () => onQuery(a.name),
+            for (final (key, row) in recents)
+              Row(
+                key: ValueKey(key),
+                children: [
+                  Expanded(child: row),
+                  IconButton(
+                    tooltip: l.remove,
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    color: Colors.white38,
+                    onPressed: () => settings?.forgetSearch(key),
                   ),
-              ],
+                ],
+              ),
+          ],
+          if (pick != null) ...[
+            _Heading(l.forYouRightNow),
+            PickShelf(pick: pick),
+          ],
+          if (browse.isNotEmpty) ...[
+            _Heading(l.browse),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final a in browse.take(browseLimit))
+                    ActionChip(
+                      label: Text(a.name),
+                      labelStyle: const TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                      ),
+                      backgroundColor: Colors.white.withValues(alpha: 0.08),
+                      side: BorderSide.none,
+                      shape: const StadiumBorder(),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      onPressed: () => onQuery(a.name),
+                    ),
+                ],
+              ),
             ),
-          ),
+          ],
+          const SizedBox(height: 16),
         ],
-        const SizedBox(height: 16),
-      ],
+      ),
     );
   }
 
@@ -258,7 +263,7 @@ class PickShelf extends StatelessWidget {
         ),
         SizedBox(
           height: cardSize + roomForText(context, 46),
-          child: DragScroll(
+          child: ShelfScroll(
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 6),

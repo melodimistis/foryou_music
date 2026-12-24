@@ -25,6 +25,7 @@ import 'cover_art.dart';
 import 'glass_popup.dart';
 import 'room_people.dart';
 import 'song_credit.dart';
+import 'faded_edges.dart';
 
 const _quiet = TextStyle(
   color: Colors.white70,
@@ -449,15 +450,17 @@ class _ShareSheetState extends State<ShareSheet> {
                         ),
                       ),
                     )
-                  : ListView.builder(
-                      key: ValueKey(_shelf),
-                      padding: const EdgeInsets.only(
-                        left: 12,
-                        right: 12,
-                        bottom: GlassPopup.listEnd,
+                  : ScrollFade(
+                      child: ListView.builder(
+                        key: ValueKey(_shelf),
+                        padding: const EdgeInsets.only(
+                          left: 12,
+                          right: 12,
+                          bottom: GlassPopup.listEnd,
+                        ),
+                        itemCount: count,
+                        itemBuilder: row,
                       ),
-                      itemCount: count,
-                      itemBuilder: row,
                     ),
             ),
           ],

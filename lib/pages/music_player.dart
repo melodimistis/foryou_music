@@ -37,6 +37,7 @@ import '../widgets/bottom_navbar.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/cover_swipe.dart';
 import '../widgets/desktop_shell.dart';
+import '../widgets/faded_edges.dart';
 import '../widgets/glass_popup.dart';
 import '../widgets/menu_actions.dart';
 import '../widgets/note_sheet.dart';
@@ -2099,68 +2100,70 @@ class _QueueListState extends State<QueueList> {
               ),
             ],
             Expanded(
-              child: ReorderableListView.builder(
-                scrollController: _scroll,
-                padding: EdgeInsets.only(bottom: widget.end),
-                proxyDecorator: _lift,
-                itemExtent: widget.row,
-                buildDefaultDragHandles: false,
-                itemCount: queue.length,
-                onReorderItem: player.moveItem,
-                itemBuilder: (context, i) {
-                  final s = queue[i];
-                  final active = s == current;
-                  final tile = _QueueTile(
-                    song: s,
-                    index: i,
-                    active: active,
-                    fixed: staged,
-                    inset: widget.inset,
-                    onTap: staged && (active || !player.mayJump)
-                        ? null
-                        : () {
-                            player.jumpTo(i);
-                            widget.onPicked();
-                          },
-                  );
-                  if (active || !player.mayRemove(s)) {
-                    return KeyedSubtree(key: ValueKey(s.id), child: tile);
-                  }
-                  if (!Tip.onTouch) {
-                    return MenuTarget(
-                      key: ValueKey(s.id),
-                      actions: (context) => [
-                        if (!staged)
+              child: ScrollFade(
+                child: ReorderableListView.builder(
+                  scrollController: _scroll,
+                  padding: EdgeInsets.only(bottom: widget.end),
+                  proxyDecorator: _lift,
+                  itemExtent: widget.row,
+                  buildDefaultDragHandles: false,
+                  itemCount: queue.length,
+                  onReorderItem: player.moveItem,
+                  itemBuilder: (context, i) {
+                    final s = queue[i];
+                    final active = s == current;
+                    final tile = _QueueTile(
+                      song: s,
+                      index: i,
+                      active: active,
+                      fixed: staged,
+                      inset: widget.inset,
+                      onTap: staged && (active || !player.mayJump)
+                          ? null
+                          : () {
+                              player.jumpTo(i);
+                              widget.onPicked();
+                            },
+                    );
+                    if (active || !player.mayRemove(s)) {
+                      return KeyedSubtree(key: ValueKey(s.id), child: tile);
+                    }
+                    if (!Tip.onTouch) {
+                      return MenuTarget(
+                        key: ValueKey(s.id),
+                        actions: (context) => [
+                          if (!staged)
+                            MenuAction(
+                              context.l.playNext,
+                              Icons.queue_play_next_rounded,
+                              () => player.playNext([s]),
+                            ),
                           MenuAction(
-                            context.l.playNext,
-                            Icons.queue_play_next_rounded,
-                            () => player.playNext([s]),
+                            context.l.remove,
+                            Icons.remove_circle_outline_rounded,
+                            () => player.removeAt(player.queue.indexOf(s)),
                           ),
-                        MenuAction(
-                          context.l.remove,
+                        ],
+                        child: tile,
+                      );
+                    }
+                    return Dismissible(
+                      key: ValueKey(s.id),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        color: Colors.white12,
+                        child: const Icon(
                           Icons.remove_circle_outline_rounded,
-                          () => player.removeAt(player.queue.indexOf(s)),
+                          color: Colors.white,
                         ),
-                      ],
+                      ),
+                      onDismissed: (_) => player.removeAt(i),
                       child: tile,
                     );
-                  }
-                  return Dismissible(
-                    key: ValueKey(s.id),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      color: Colors.white12,
-                      child: const Icon(
-                        Icons.remove_circle_outline_rounded,
-                        color: Colors.white,
-                      ),
-                    ),
-                    onDismissed: (_) => player.removeAt(i),
-                    child: tile,
-                  );
-                },
+                  },
+                ),
               ),
             ),
           ],
@@ -2284,16 +2287,18 @@ class _PlainLyrics extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white70,
-          fontFamily: 'Inter',
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          height: 1.5,
+    return ScrollFade(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontFamily: 'Inter',
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            height: 1.5,
+          ),
         ),
       ),
     );

@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import '../app/layout.dart';
-import '../app/scroll_behavior.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -16,6 +15,7 @@ import '../providers/player_controller.dart';
 import '../providers/yoru_controller.dart';
 import '../services/greetings.dart';
 import '../services/home_picks.dart';
+import '../widgets/faded_edges.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/cover_flight.dart';
 import '../widgets/collection_view.dart';
@@ -82,7 +82,7 @@ class _HomePageState extends State<HomePage> {
         if (lib.mostPlayed.isNotEmpty)
           SizedBox(
             height: _BigSongCard.sizeOn(context).height,
-            child: DragScroll(
+            child: ShelfScroll(
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -118,7 +118,7 @@ class _HomePageState extends State<HomePage> {
           _Heading(context.l.homeArtistAlbums),
           SizedBox(
             height: 116 + roomForText(context, 54),
-            child: DragScroll(
+            child: ShelfScroll(
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -666,7 +666,7 @@ class _SongShelf extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 116 + roomForText(context, 54),
-      child: DragScroll(
+      child: ShelfScroll(
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -759,7 +759,7 @@ class _PlaylistShelf extends StatelessWidget {
         _Heading(context.l.homeYourPlaylist),
         SizedBox(
           height: 116 + roomForText(context, 34),
-          child: DragScroll(
+          child: ShelfScroll(
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 24),
