@@ -23,6 +23,8 @@ import '../providers/settings_controller.dart';
 import '../providers/yoru_controller.dart';
 import '../services/audio_output.dart';
 import '../services/covers/blurred_cover.dart';
+import '../easter_eggs/ambient/snow_ledge.dart';
+import '../easter_eggs/ambient/snow_words.dart';
 import '../easter_eggs/phone.dart';
 import '../easter_eggs/egg_entry.dart';
 import '../easter_eggs/lyric_effects.dart';
@@ -1434,19 +1436,22 @@ class _CoverPanel extends StatelessWidget {
       on: flies,
       child: EggCoverStickers(
         size: size,
-        child: MorphRound(
-          on: flies,
+        child: SnowLedge(
           radius: FramedCover.radius,
-          child: FramedCover(
-            cover: CoverArt(
-              key: alone ? ValueKey(song.coverKey) : null,
-              coverKey: song.coverKey,
-              size: size,
-              radius: FramedCover.radius,
-              pixels: pixels,
-              smooth: EggFont.smoothOf(context),
-              step: steady ? 256 : 1,
-              under: alone ? _firstLook(size, plain: pixels != null) : null,
+          child: MorphRound(
+            on: flies,
+            radius: FramedCover.radius,
+            child: FramedCover(
+              cover: CoverArt(
+                key: alone ? ValueKey(song.coverKey) : null,
+                coverKey: song.coverKey,
+                size: size,
+                radius: FramedCover.radius,
+                pixels: pixels,
+                smooth: EggFont.smoothOf(context),
+                step: steady ? 256 : 1,
+                under: alone ? _firstLook(size, plain: pixels != null) : null,
+              ),
             ),
           ),
         ),
@@ -2576,7 +2581,10 @@ class _SyncedLyricsState extends State<SyncedLyrics>
                                         clock: _clock,
                                       )
                                     : LyricLineView(
-                                        line: line,
+                                        line: EggLyricFx.lineOf(
+                                          lookAt(line.time),
+                                          line,
+                                        ),
                                         look: lookAt(line.time),
                                         showTranslation: showTranslation,
                                         translationKey: translationKey,
@@ -2587,7 +2595,11 @@ class _SyncedLyricsState extends State<SyncedLyrics>
                                                   ? LineState.past
                                                   : LineState.future),
                                         clock: _clock,
-                                        end: _lineEnd(i),
+                                        end: EggLyricFx.endOf(
+                                          lookAt(line.time),
+                                          line,
+                                          _lineEnd(i),
+                                        ),
                                       ),
                               ),
                             ),
@@ -2783,6 +2795,13 @@ class LyricLineView extends StatelessWidget {
     final current = state == LineState.current;
     final duet = EggLyricFx.duetOf(look, line);
     final duetLook = duet ? look?.duet : null;
+    if (state == LineState.future) {
+      SnowLedge.warm(
+        context,
+        line.words.map((w) => w.text),
+        LyricWordView.styleOf(look, duet: duet),
+      );
+    }
     final Widget content = current && line.words.isNotEmpty
         ? RepaintBoundary(
             child: ValueListenableBuilder<Duration>(
@@ -2932,34 +2951,83 @@ class LyricLineView extends StatelessWidget {
     alignment: duet ? WrapAlignment.end : WrapAlignment.start,
     children: [
       for (final group in wordGroups(line.words))
-        if (group.length == 1)
-          _word(
-            pos,
-            layer,
-            group.single,
-            ghost: ghost,
-            mood: mood,
-            rough: rough,
-            duet: duet,
-          )
-        else
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final i in group)
-                _word(
+        _settle(
+          pos,
+          layer,
+          group,
+          rough: rough,
+          duet: duet,
+          child: group.length == 1
+              ? _word(
                   pos,
                   layer,
-                  i,
+                  group.single,
                   ghost: ghost,
                   mood: mood,
                   rough: rough,
                   duet: duet,
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final i in group)
+                      _word(
+                        pos,
+                        layer,
+                        i,
+                        ghost: ghost,
+                        mood: mood,
+                        rough: rough,
+                        duet: duet,
+                      ),
+                  ],
                 ),
-            ],
-          ),
+        ),
     ],
+  );
+
+  Widget _settle(
+    Duration pos,
+    WordLayer layer,
+    List<int> group, {
+    required bool rough,
+    required bool duet,
+    required Widget child,
+  }) {
+    if (layer != WordLayer.all && layer != WordLayer.fill) return child;
+    return SnowLedge.word(
+      style: LyricWordView.styleOf(look, duet: duet),
+      words: () => [
+        for (final i in group)
+          SnowWord(
+            line.words[i].text,
+            progress: _progressOf(pos, i),
+            shift: EggLyrics.wordOffset(
+              look,
+              index: i,
+              progress: _progressOf(pos, i),
+              clock: pos,
+              lift: LyricWordView.lift,
+              since: _since(pos, i),
+              drop: EggLyricFx.dropOf(look, line.words, i),
+              hype: EggLyricFx.hypeOf(look, line.text),
+              rough: rough,
+            ).dy,
+          ),
+      ],
+      child: child,
+    );
+  }
+
+  double _since(Duration pos, int i) =>
+      (pos - line.words[i].time).inMicroseconds /
+      Duration.microsecondsPerSecond;
+
+  double _progressOf(Duration pos, int i) => _progress(
+    pos,
+    line.words[i].time,
+    i + 1 < line.words.length ? line.words[i + 1].time : end,
   );
 
   static final _latinEnd = RegExp(r"[A-Za-z0-9'\u2019]$");
@@ -3009,16 +3077,12 @@ class LyricLineView extends StatelessWidget {
       drop: EggLyricFx.dropOf(look, line.words, i),
       hype: hype,
       neon: EggLyricFx.isNeon(look, line.words, i),
-      since: (pos - w.time).inMicroseconds / Duration.microsecondsPerSecond,
+      since: _since(pos, i),
       sparks: layer == WordLayer.outline || layer == WordLayer.ghost
           ? SparkKind.none
           : EggLyricFx.sparkKind(look, line.words, i, hype: hype),
       seed: line.time.inMilliseconds + i,
-      progress: _progress(
-        pos,
-        w.time,
-        i + 1 < line.words.length ? line.words[i + 1].time : end,
-      ),
+      progress: _progressOf(pos, i),
     );
   }
 
@@ -3056,6 +3120,13 @@ class LyricWordView extends StatelessWidget {
 
   static const lift = 3.0;
   static const softEdge = 0.18;
+
+  static TextStyle styleOf(LyricStylePiece? look, {bool duet = false}) {
+    final styled = EggLyrics.style(_lyricStyle, look);
+    return duet && look?.duet?.italic == true
+        ? styled.copyWith(fontStyle: FontStyle.italic)
+        : styled;
+  }
 
   final String text;
   final double progress;
@@ -3111,10 +3182,7 @@ class LyricWordView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = progress;
     final look = this.look;
-    final styled = EggLyrics.style(_lyricStyle, look);
-    final base = duet && look?.duet?.italic == true
-        ? styled.copyWith(fontStyle: FontStyle.italic)
-        : styled;
+    final base = styleOf(look, duet: duet);
     final ghostColors = look?.ghost?.colors ?? const [];
     if (layer == WordLayer.ghost && ghostColors.isNotEmpty) {
       final color = ghostColors[ghost % ghostColors.length];

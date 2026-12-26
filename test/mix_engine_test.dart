@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -398,5 +399,14 @@ void main() {
     expect(engine.sessions, isEmpty);
     expect(seen.last, isEmpty);
     await tester.pump(const Duration(seconds: 8));
+  });
+
+  test('mpv gets the loudness that was asked for', () {
+    double level(double v, TargetPlatform p) => JustAudioVoice.levelFor(v, p);
+    for (final volume in [0.0, 0.25, 0.501, 1.0]) {
+      final sent = level(volume, TargetPlatform.linux);
+      expect(sent * sent * sent, closeTo(volume, 1e-9));
+      expect(level(volume, TargetPlatform.android), volume);
+    }
   });
 }

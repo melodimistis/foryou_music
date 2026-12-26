@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -23,6 +24,19 @@ class HelpPage extends StatelessWidget {
   const HelpPage({super.key});
 
   static List<(String, List<Faq>)> groupsIn(AppLocalizations l) => [
+    (
+      l.helpGroup9,
+      [
+        Faq(l.helpQ9_0, l.helpA9_0),
+        if (defaultTargetPlatform == TargetPlatform.android)
+          Faq(l.helpQ9_1, l.helpA9_1),
+        if (Tip.onTouch) Faq(l.helpQ9_2, l.helpA9_2),
+        if (defaultTargetPlatform == TargetPlatform.linux)
+          Faq(l.helpQ9_3, l.helpA9_3),
+        Faq(l.helpQ9_4, l.helpA9_4),
+        Faq(l.helpQ9_5, l.helpA9_5),
+      ],
+    ),
     (
       l.helpGroup0,
       [

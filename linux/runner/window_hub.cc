@@ -481,6 +481,12 @@ void window_hub_choose_backend() {
   }
 }
 
+gboolean window_hub_present() {
+  if (hub.main == nullptr) return FALSE;
+  gtk_window_present(hub.main);
+  return TRUE;
+}
+
 void window_hub_prepare(GtkWindow* window) {
   use_rgba(window);
 }

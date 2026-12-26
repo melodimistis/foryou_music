@@ -119,13 +119,31 @@ class _ScrollFadeState extends State<ScrollFade> {
 }
 
 class ShelfScroll extends StatelessWidget {
-  const ShelfScroll({super.key, required this.child});
+  const ShelfScroll({super.key, required this.child, this.above = 0});
 
   final Widget child;
+  final double above;
 
   @override
-  Widget build(BuildContext context) => ScrollFade(
-    axis: Axis.horizontal,
-    child: DragScroll(child: child),
-  );
+  Widget build(BuildContext context) {
+    final shelf = DragScroll(child: child);
+    if (above <= 0) return ScrollFade(axis: Axis.horizontal, child: shelf);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          top: -above,
+          child: ScrollFade(
+            axis: Axis.horizontal,
+            child: ClipRect(
+              child: Padding(
+                padding: EdgeInsets.only(top: above),
+                child: shelf,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart'
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../app/motion.dart';
 import 'app_tint.dart';
 import 'easter_egg_controller.dart';
 import 'egg_entry.dart';
@@ -55,6 +56,7 @@ class EggTint extends StatelessWidget {
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return IgnorePointer(
       child: AnimatedSwitcher(
+        transitionBuilder: fadeSwitch,
         duration: still ? Duration.zero : fade,
         switchInCurve: AppTint.curve,
         switchOutCurve: AppTint.curve,

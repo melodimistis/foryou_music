@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -79,8 +80,27 @@ void main() {
           expect(words.subtitles, isNotEmpty);
         }
       }
-      expect(HelpPage.groupsIn(l), hasLength(9));
+      expect(HelpPage.groupsIn(l), hasLength(10));
     }
+  });
+
+  test('the help only teaches what this device can do', () {
+    final l = lookupAppLocalizations(const Locale('en'));
+    List<String> asked(TargetPlatform platform) {
+      debugDefaultTargetPlatformOverride = platform;
+      final list = HelpPage.groupsIn(l).first.$2.map((f) => f.question);
+      final questions = list.toList();
+      debugDefaultTargetPlatformOverride = null;
+      return questions;
+    }
+
+    final phone = asked(TargetPlatform.android);
+    expect(phone, containsAll([l.helpQ9_0, l.helpQ9_1, l.helpQ9_2]));
+    expect(phone, isNot(contains(l.helpQ9_3)));
+    final desktop = asked(TargetPlatform.linux);
+    expect(desktop, containsAll([l.helpQ9_0, l.helpQ9_3]));
+    expect(desktop, isNot(contains(l.helpQ9_1)));
+    expect(desktop, isNot(contains(l.helpQ9_2)));
   });
 
   test('the limit of a room is the same in the help and in the code', () {

@@ -62,6 +62,8 @@ class EggShow {
 
   PhotosPiece? get photos => _first<PhotosPiece>();
 
+  SnowPiece? get snow => _first<SnowPiece>();
+
   StickerPiece? stickerAt(StickerPlace place) {
     for (final p in pieces) {
       if (p is StickerPiece && p.place == place) return p;

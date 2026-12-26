@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -249,5 +250,26 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 16));
       expect(curves, 0, reason: motion.name);
     }
+  });
+
+  test('every AnimatedSwitcher survives going back within its fade', () {
+    final open = <String>[];
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      final text = file.readAsStringSync();
+      for (final m in 'AnimatedSwitcher('.allMatches(text)) {
+        var depth = 0;
+        var end = m.end - 1;
+        do {
+          if (text[end] == '(') depth++;
+          if (text[end] == ')') depth--;
+          end++;
+        } while (depth > 0);
+        if (!text.substring(m.start, end).contains('transitionBuilder:')) {
+          open.add(file.path);
+        }
+      }
+    }
+    expect(open, isEmpty);
   });
 }

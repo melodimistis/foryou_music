@@ -115,6 +115,7 @@ class _RoomPageState extends State<RoomPage> {
     return MiniShell(
       spot: RailSpot.more,
       child: AnimatedSwitcher(
+        transitionBuilder: fadeSwitch,
         duration: const Duration(milliseconds: 340),
         reverseDuration: const Duration(milliseconds: 160),
         switchInCurve: Curves.easeOut,

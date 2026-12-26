@@ -86,6 +86,7 @@ class EggSamples {
     'Waves': WavesPiece(),
     'Night sky': NightSkyPiece(),
     'Film grain': GrainPiece(),
+    'Snow to play with': SnowPiece(),
   };
 
   static const themes = <String, EggPiece>{

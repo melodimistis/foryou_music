@@ -162,7 +162,7 @@ Planned for the next updates. These are plans, not promises, and none of them wi
 
 - **The equalizer on Linux.**
 - **A better output picker** for headphones and speakers, in ForYou's own style.
-- **More of Yoru**: its own artwork and voice, a home screen widget on Android, and an ambient mode.
+- **More of Yoru**: its own artwork and voice, and an ambient mode.
 - **Smaller Android downloads**, with a separate file for each type of phone.
 - **Your own music server**, so the library you host at home (Navidrome, Jellyfin and the like) can play here too.
 

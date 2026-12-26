@@ -4352,7 +4352,327 @@ const eggRegistry = <EggEntry>[
       ),
     ],
   ),
+  EggEntry(
+    title: 'All I Want for Christmas Is You',
+    artists: ['Mariah Carey'],
+    durationsMs: [241568],
+    albums: ['Merry Christmas'],
+    years: [1994],
+    tracks: [2],
+    pieces: [
+      SnowPiece(
+        flakes: 64,
+        depth: 12,
+        bpm: 150,
+        paces: [
+          (Duration(milliseconds: 39156), Duration(milliseconds: 50900), 0.35),
+          (Duration(milliseconds: 107395), Duration(milliseconds: 109600), 0),
+        ],
+        knocks: [
+          (Duration(milliseconds: 164196), 0.25),
+          (Duration(milliseconds: 164661), 0.25),
+          (Duration(milliseconds: 165038), 0.35),
+          (Duration(milliseconds: 168816), 0.6),
+        ],
+      ),
+      GarlandPiece(
+        from: Duration(milliseconds: 148256),
+        until: Duration(milliseconds: 172000),
+        bpm: 150,
+      ),
+      ThemePiece(
+        top: Color(0xFF7A0F16),
+        bottom: Color(0xFF1C0608),
+        accent: Color(0xFFFFE3E1),
+        strength: 0.55,
+      ),
+      AppTintPiece(dark: Color(0xFF0E0E12), light: Color(0xFFFFFFFF)),
+      MomentsPiece([
+        EggMoment.ambient(Duration.zero, 0.35, fade: Duration.zero),
+        EggMoment.ambient(
+          Duration(milliseconds: 51000),
+          1,
+          fade: Duration(seconds: 5),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 214016),
+          0.45,
+          fade: Duration(seconds: 6),
+        ),
+        EggMoment.ambient(
+          Duration(milliseconds: 226816),
+          0,
+          fade: Duration(seconds: 8),
+        ),
+        EggMoment.flash(Duration(milliseconds: 50035), Color(0x40E02A2F)),
+        EggMoment.tint(Duration(milliseconds: 54000), _santaRed),
+        EggMoment.flash(Duration(milliseconds: 57276), Color(0x55FFFFFF)),
+        EggMoment.flash(Duration(milliseconds: 95655), Color(0x33E02A2F)),
+        EggMoment.flash(Duration(milliseconds: 140456), Color(0x33E02A2F)),
+        EggMoment.shake(
+          Duration(milliseconds: 164196),
+          strength: 0.35,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 164661),
+          strength: 0.35,
+          length: Duration(milliseconds: 300),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 165038),
+          strength: 0.5,
+          length: Duration(milliseconds: 400),
+        ),
+        EggMoment.flash(Duration(milliseconds: 168816), Color(0x66FFFFFF)),
+        EggMoment.shake(Duration(milliseconds: 168816), strength: 0.7),
+        EggMoment.flash(
+          Duration(milliseconds: 184236),
+          Color(0x55FFD9CF),
+          length: Duration(milliseconds: 2600),
+        ),
+        EggMoment.flash(Duration(milliseconds: 201596), Color(0x33E02A2F)),
+        EggMoment.tint(Duration(milliseconds: 222000), _snowNight),
+      ]),
+      LyricStylePiece(
+        lit: Color(0xFFFFFFFF),
+        dim: Color(0x73FFE3E1),
+        neon: {'you'},
+        neonColor: Color(0xFFFF4A4F),
+      ),
+    ],
+  ),
+  EggEntry(
+    title: 'Last Christmas (Single Version)',
+    alsoTitled: ['Last Christmas'],
+    artists: ['Wham!'],
+    durationsMs: [264966],
+    albums: ['Last Christmas - Single', 'Last Christmas'],
+    years: [1984],
+    tracks: [1],
+    pieces: [
+      SnowPiece(
+        flakes: 60,
+        depth: 12,
+        bpm: 107.2,
+        accent: Color(0xFFD9222C),
+        cloth: Color(0xFF4F9A3E),
+        paces: [
+          (
+            Duration(milliseconds: 168500),
+            Duration(milliseconds: 178666),
+            0.18,
+          ),
+        ],
+        knocks: [
+          (Duration(milliseconds: 25576), 0.35),
+          (Duration(milliseconds: 43482), 0.35),
+          (Duration(milliseconds: 114748), 0.35),
+          (Duration(milliseconds: 132486), 0.35),
+          (Duration(milliseconds: 185550), 0.8),
+          (Duration(milliseconds: 203630), 0.35),
+          (Duration(milliseconds: 221481), 0.35),
+          (Duration(milliseconds: 239100), 0.55),
+        ],
+        heart: SnowHeartStory(
+          gives: [
+            Duration(milliseconds: 18856),
+            Duration(milliseconds: 36762),
+            Duration(milliseconds: 108028),
+            Duration(milliseconds: 125766),
+            Duration(milliseconds: 196910),
+            Duration(milliseconds: 214761),
+          ],
+          breaks: [
+            Duration(milliseconds: 25576),
+            Duration(milliseconds: 43482),
+            Duration(milliseconds: 114748),
+            Duration(milliseconds: 132486),
+            Duration(milliseconds: 185550),
+            Duration(milliseconds: 203630),
+            Duration(milliseconds: 221481),
+            Duration(milliseconds: 239100),
+          ],
+          mends: [
+            Duration(milliseconds: 34556),
+            Duration(milliseconds: 52462),
+            Duration(milliseconds: 123728),
+            Duration(milliseconds: 141466),
+            Duration(milliseconds: 192550),
+            Duration(milliseconds: 212610),
+            Duration(milliseconds: 230461),
+            Duration(milliseconds: 251700),
+          ],
+          hot: [
+            (Duration(milliseconds: 102731), Duration(milliseconds: 107400)),
+            (Duration(milliseconds: 178666), Duration(milliseconds: 185550)),
+            (Duration(milliseconds: 232644), Duration(milliseconds: 239100)),
+          ],
+          frozen: [
+            (Duration(milliseconds: 168500), Duration(milliseconds: 178666)),
+          ],
+        ),
+      ),
+      GarlandPiece(
+        from: Duration(milliseconds: 54560),
+        until: Duration(milliseconds: 72500),
+        bpm: 107.2,
+        colors: _whamLights,
+      ),
+      GarlandPiece(
+        from: Duration(milliseconds: 143324),
+        until: Duration(milliseconds: 165000),
+        bpm: 107.2,
+        colors: _whamLights,
+      ),
+      ThemePiece(
+        top: Color(0xFF3A3F42),
+        bottom: Color(0xFF0C0E0F),
+        accent: Color(0xFFE4F1DF),
+        strength: 0.5,
+      ),
+      AppTintPiece(dark: Color(0xFF101214), light: Color(0xFFF1F3F5)),
+      MomentsPiece([
+        EggMoment.ambient(Duration(milliseconds: 0), 0.45, fade: Duration.zero),
+        EggMoment.ambient(
+          Duration(milliseconds: 18856),
+          0.75,
+          fade: Duration(seconds: 4),
+        ),
+        EggMoment.shake(
+          Duration(milliseconds: 25576),
+          strength: 0.28,
+          length: Duration(milliseconds: 320),
+        ),
+        EggMoment.flash(Duration(milliseconds: 25576), Color(0x26D9222C)),
+        EggMoment.tint(Duration(milliseconds: 27836), _thisYear),
+        EggMoment.ambient(
+          Duration(milliseconds: 36762),
+          1,
+          fade: Duration(seconds: 3),
+        ),
+        EggMoment.tint(Duration(milliseconds: 36762), _lastYear),
+        EggMoment.shake(
+          Duration(milliseconds: 43482),
+          strength: 0.28,
+          length: Duration(milliseconds: 320),
+        ),
+        EggMoment.flash(Duration(milliseconds: 43482), Color(0x26D9222C)),
+        EggMoment.tint(Duration(milliseconds: 45742), _thisYear),
+        EggMoment.ambient(
+          Duration(milliseconds: 73042),
+          0.7,
+          fade: Duration(seconds: 4),
+        ),
+        EggMoment.tint(Duration(milliseconds: 73042), _lastYear),
+        EggMoment.ambient(
+          Duration(milliseconds: 108028),
+          1,
+          fade: Duration(seconds: 3),
+        ),
+        EggMoment.tint(Duration(milliseconds: 108028), _lastYear),
+        EggMoment.shake(
+          Duration(milliseconds: 114748),
+          strength: 0.28,
+          length: Duration(milliseconds: 320),
+        ),
+        EggMoment.flash(Duration(milliseconds: 114748), Color(0x26D9222C)),
+        EggMoment.tint(Duration(milliseconds: 117008), _thisYear),
+        EggMoment.tint(Duration(milliseconds: 125766), _lastYear),
+        EggMoment.shake(
+          Duration(milliseconds: 132486),
+          strength: 0.28,
+          length: Duration(milliseconds: 320),
+        ),
+        EggMoment.flash(Duration(milliseconds: 132486), Color(0x26D9222C)),
+        EggMoment.tint(Duration(milliseconds: 134746), _thisYear),
+        EggMoment.tint(Duration(milliseconds: 168500), _soulOfIce),
+        EggMoment.tint(Duration(milliseconds: 178666), _heartFire),
+        EggMoment.tint(Duration(milliseconds: 185550), _lastYear),
+        EggMoment.shake(
+          Duration(milliseconds: 185550),
+          strength: 0.8,
+          length: Duration(milliseconds: 600),
+        ),
+        EggMoment.flash(Duration(milliseconds: 185550), Color(0x66D9222C)),
+        EggMoment.tint(Duration(milliseconds: 190335), _thisYear),
+        EggMoment.flash(
+          Duration(milliseconds: 192550),
+          Color(0x40FFFFFF),
+          length: Duration(milliseconds: 1800),
+        ),
+        EggMoment.tint(Duration(milliseconds: 196910), _lastYear),
+        EggMoment.shake(
+          Duration(milliseconds: 203630),
+          strength: 0.28,
+          length: Duration(milliseconds: 320),
+        ),
+        EggMoment.flash(Duration(milliseconds: 203630), Color(0x26D9222C)),
+        EggMoment.tint(Duration(milliseconds: 205890), _thisYear),
+        EggMoment.tint(Duration(milliseconds: 214761), _lastYear),
+        EggMoment.shake(
+          Duration(milliseconds: 221481),
+          strength: 0.28,
+          length: Duration(milliseconds: 320),
+        ),
+        EggMoment.flash(Duration(milliseconds: 221481), Color(0x26D9222C)),
+        EggMoment.tint(Duration(milliseconds: 223741), _thisYear),
+        EggMoment.tint(Duration(milliseconds: 232644), _heartFire),
+        EggMoment.shake(
+          Duration(milliseconds: 239100),
+          strength: 0.5,
+          length: Duration(milliseconds: 600),
+        ),
+        EggMoment.flash(Duration(milliseconds: 239100), Color(0x66D9222C)),
+        EggMoment.ambient(
+          Duration(milliseconds: 241793),
+          0.5,
+          fade: Duration(seconds: 6),
+        ),
+        EggMoment.tint(Duration(milliseconds: 241793), _thisYear),
+        EggMoment.ambient(
+          Duration(milliseconds: 253000),
+          0,
+          fade: Duration(seconds: 9),
+        ),
+      ]),
+      LyricStylePiece(
+        lit: Color(0xFFFFFFFF),
+        dim: Color(0x73E9EFE7),
+        neon: {'heart'},
+        neonColor: Color(0xFFFF4650),
+        hot: {'apart'},
+        gapShape: ParticleShape.heart,
+        gapColors: [Color(0xFFD9222C), Color(0xFFFFFFFF), Color(0xFF4F9A3E)],
+        wholeLines: true,
+      ),
+    ],
+  ),
 ];
+
+const _whamLights = [Color(0xFFE5303A), Color(0xFF63B84E)];
+
+const _lastYear = AppTintPiece(
+  dark: Color(0xFF101214),
+  light: Color(0xFFF1F3F5),
+);
+
+const _thisYear = AppTintPiece(
+  dark: Color(0xFF0C2A13),
+  light: Color(0xFFFFFFFF),
+);
+
+const _soulOfIce = AppTintPiece(
+  dark: Color(0xFF1C2833),
+  light: Color(0xFFEAF4FF),
+  fade: Duration(seconds: 2),
+);
+
+const _heartFire = AppTintPiece(
+  dark: Color(0xFF34090D),
+  light: Color(0xFFFFEDEA),
+  fade: Duration(milliseconds: 1500),
+);
 
 const _hericaneStorm = Color(0xFF0B1118);
 
@@ -4516,4 +4836,16 @@ const _smokeGray = AppTintPiece(
   dark: Color(0xFF0D0D0E),
   light: Color(0xFFD2D2D4),
   fade: Duration(seconds: 2),
+);
+
+const _santaRed = AppTintPiece(
+  dark: Color(0xFF2B0709),
+  light: Color(0xFFFFF7F5),
+  fade: Duration(seconds: 3),
+);
+
+const _snowNight = AppTintPiece(
+  dark: Color(0xFF0E0E12),
+  light: Color(0xFFFFFFFF),
+  fade: Duration(seconds: 6),
 );

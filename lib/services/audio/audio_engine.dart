@@ -96,8 +96,16 @@ class JustAudioVoice implements Voice {
   Future<void> pause() => _player.pause();
   @override
   Future<void> seek(Duration position) => _player.seek(position);
+  static double levelFor(double volume, TargetPlatform platform) =>
+      switch (platform) {
+        TargetPlatform.linux ||
+        TargetPlatform.windows => pow(volume.clamp(0.0, 1.0), 1 / 3).toDouble(),
+        _ => volume,
+      };
+
   @override
-  Future<void> setVolume(double volume) => _player.setVolume(volume);
+  Future<void> setVolume(double volume) =>
+      _player.setVolume(levelFor(volume, defaultTargetPlatform));
   @override
   Future<void> dispose() => _player.dispose();
 }

@@ -520,6 +520,76 @@ class EggMoment {
   final int group;
 }
 
+class SnowHeartStory {
+  const SnowHeartStory({
+    required this.gives,
+    this.breaks = const [],
+    this.mends = const [],
+    this.hot = const [],
+    this.frozen = const [],
+    this.flight = const Duration(milliseconds: 2240),
+    this.color = const Color(0xFFD9222C),
+    this.faded = const Color(0xFF6B4548),
+    this.ice = const Color(0xFFCBD9E6),
+  });
+
+  final List<Duration> gives;
+  final List<Duration> breaks;
+  final List<Duration> mends;
+  final List<(Duration, Duration)> hot;
+  final List<(Duration, Duration)> frozen;
+  final Duration flight;
+  final Color color;
+  final Color faded;
+  final Color ice;
+}
+
+class SnowPiece extends EggPiece {
+  const SnowPiece({
+    this.flakes = 60,
+    this.speed = 1,
+    this.depth = 14,
+    this.bpm = 120,
+    this.color = const Color(0xFFF6F7F9),
+    this.shade = const Color(0xFFBFC8D6),
+    this.accent = const Color(0xFFC8161D),
+    this.ink = const Color(0xFF1B1B1E),
+    this.cloth,
+    this.paces = const [],
+    this.knocks = const [],
+    this.heart,
+  });
+
+  final int flakes;
+  final double speed;
+  final double depth;
+  final double bpm;
+  final Color color;
+  final Color shade;
+  final Color accent;
+  final Color ink;
+  final Color? cloth;
+  final List<(Duration, Duration, double)> paces;
+  final List<(Duration, double)> knocks;
+  final SnowHeartStory? heart;
+}
+
+class GarlandPiece extends EggPiece {
+  const GarlandPiece({
+    required this.from,
+    required this.until,
+    this.bpm = 120,
+    this.colors = const [Color(0xFFFFFFFF), Color(0xFFE02A2F)],
+    this.wire = const Color(0x99FFFFFF),
+  });
+
+  final Duration from;
+  final Duration until;
+  final double bpm;
+  final List<Color> colors;
+  final Color wire;
+}
+
 class RosePiece extends EggPiece {
   const RosePiece({
     required this.snap,
@@ -653,6 +723,7 @@ class LyricStylePiece extends EggPiece {
     this.fade = const {},
     this.duet,
     this.smear,
+    this.wholeLines = false,
     this.from = Duration.zero,
     this.until,
   });
@@ -687,6 +758,7 @@ class LyricStylePiece extends EggPiece {
   final Set<String> fade;
   final LyricDuet? duet;
   final Color? smear;
+  final bool wholeLines;
   final Duration from;
   final Duration? until;
 

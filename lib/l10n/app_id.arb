@@ -690,5 +690,18 @@
   "helpQ8_4": "Suaraku tidak pas dengan yang lain.",
   "helpA8_4": "Headphone dan speaker Bluetooth punya jeda sendiri. Di dalam ruang, ketuk judulnya lalu pilih Cocokkan suara, dan geser sampai pas. ForYou akan mengingatnya.",
   "helpQ8_5": "Bisakah aku membagikan satu album atau playlist?",
-  "helpA8_5": "Bisa. Ketuk Bagikan lagu lalu pindah ke Album atau Playlist, atau tekan Putar di sebuah album selama kamu di dalam ruang. Antreannya bergantian per orang, jadi satu playlist panjang tidak menahan lagu yang lain. Tiap orang bisa punya sampai 60 lagu di antrean."
+  "helpA8_5": "Bisa. Ketuk Bagikan lagu lalu pindah ke Album atau Playlist, atau tekan Putar di sebuah album selama kamu di dalam ruang. Antreannya bergantian per orang, jadi satu playlist panjang tidak menahan lagu yang lain. Tiap orang bisa punya sampai 60 lagu di antrean.",
+  "helpGroup9": "Baru di 2.0",
+  "helpQ9_0": "Di mana aku menemukan On Air?",
+  "helpA9_0": "Buka Lainnya lalu pilih On Air. Satu orang mengetuk Buka ruang, yang lain mengetuk Masuk, lalu pembuka ruang menerima mereka. Semua perlu versi 2.0.0 dan Wi-Fi yang sama. Penjelasan lengkapnya ada di bagian On Air di bawah halaman ini.",
+  "helpQ9_1": "Bagaimana cara memasang widget di layar utama?",
+  "helpA9_1": "Tekan lama bagian kosong di layar utama, pilih Widget, cari ForYou Music, lalu seret ke tempat yang kamu mau. Tekan lama widgetnya dan tarik tepinya untuk mengubah ukuran: kecil menampilkan cover, lebar menambah tombol, dan tinggi menambah lirik serta progres. Ketuk cover untuk membuka app.",
+  "helpQ9_2": "Geseran apa saja yang bisa dipakai di player?",
+  "helpA9_2": "Geser player kecil ke atas untuk membukanya, dan ke bawah untuk menutupnya. Geser cover ke kiri untuk lagu berikutnya dan ke kanan untuk lagu sebelumnya.",
+  "helpQ9_3": "Bagaimana cara membuka player di jendela sendiri?",
+  "helpA9_3": "Buka player besar lalu klik Buka di jendela sendiri di kanan atas. Kecilkan jendelanya untuk menampilkan cover saja, atau buat lebar dan pendek untuk bentuk memanjang. Klik kanan untuk memilih Player selalu di atas atau Kembali ke jendela utama.",
+  "helpQ9_4": "Bagaimana cara menambahkan terjemahan dalam beberapa bahasa?",
+  "helpA9_4": "Di sebelah \"Lagu.mp3\" dan \"Lagu.lrc\", taruh satu file untuk tiap bahasa, misalnya \"Lagu.id.lrc\" atau \"Lagu.ja.lrc\". Samakan waktu tiap baris dengan lirik aslinya. Lalu ketuk tombol terjemahan di bawah lirik untuk memilih bahasa.",
+  "helpQ9_5": "Bagaimana cara mengganti bahasa app?",
+  "helpA9_5": "Buka Pengaturan > Umum > Bahasa. Ikuti perangkat memakai bahasa perangkatmu."
 }

@@ -19,9 +19,10 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.RemoteViews
-import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.lang.ref.WeakReference
 
 class PlayerWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -64,6 +65,7 @@ class PlayerWidget : AppWidgetProvider() {
 
         @Volatile
         var channel: MethodChannel? = null
+        private var known = WeakReference<FlutterEngine>(null)
         private var pendingLaunch: String? = null
         private var images: Images? = null
         private var drawnVisual: String? = null
@@ -75,9 +77,9 @@ class PlayerWidget : AppWidgetProvider() {
             val blur: Bitmap?,
         )
 
-        fun attach(context: Context, messenger: BinaryMessenger) {
+        fun attach(context: Context, engine: FlutterEngine) {
             val app = context.applicationContext
-            val created = MethodChannel(messenger, "foryou/home_widget")
+            val created = MethodChannel(engine.dartExecutor.binaryMessenger, "foryou/home_widget")
             created.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "update" -> {
@@ -94,6 +96,15 @@ class PlayerWidget : AppWidgetProvider() {
                 }
             }
             channel = created
+            if (known.get() === engine) return
+            known = WeakReference(engine)
+            engine.addEngineLifecycleListener(object : FlutterEngine.EngineLifecycleListener {
+                override fun onPreEngineRestart() = Unit
+
+                override fun onEngineWillDestroy() {
+                    if (known.get() === engine) channel = null
+                }
+            })
         }
 
         fun noteLaunch(intent: Intent?) {

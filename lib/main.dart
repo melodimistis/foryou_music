@@ -45,12 +45,14 @@ import 'package:foryou_music/providers/yoru_messages_controller.dart';
 import 'package:foryou_music/services/metadata/metadata_reader.dart';
 import 'package:foryou_music/services/source_scanner/local_folder_scanner.dart';
 import 'package:foryou_music/desktop_windows/desktop_views.dart';
+import 'package:foryou_music/desktop_windows/window_binding.dart';
 import 'package:foryou_music/desktop_windows/window_frame.dart';
 import 'package:foryou_music/desktop_windows/window_hub.dart';
 import 'package:foryou_music/services/home_widget/home_widget_bridge.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WindowHub.supported ? WindowBinding() : null;
+  if (binding == null) WidgetsFlutterBinding.ensureInitialized();
   AppLicenses.register();
   JustAudioMediaKit.prefetchPlaylist = true;
   JustAudioMediaKit.ensureInitialized();
@@ -150,6 +152,7 @@ Future<void> main() async {
   );
 
   final windows = await WindowHub.start(settings);
+  windows?.addListener(() => binding?.playerOpen = windows.detached);
   final app = ForYouApp(
     skipWelcome: settings.skipWelcome,
     onboarded: settings.onboarded,

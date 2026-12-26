@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../app/motion.dart';
 import '../app/scroll_behavior.dart';
 import '../app/theme.dart';
+import '../easter_eggs/ambient/snow_ledge.dart';
 import '../easter_eggs/app_tint.dart';
 import '../easter_eggs/easter_egg_layer.dart';
 import '../easter_eggs/phone.dart';
@@ -379,12 +380,15 @@ class WindowCover extends StatelessWidget {
       child: EggPhoneStage(
         child: EggCoverStickers(
           size: size,
-          child: CoverArt(
-            coverKey: coverKey,
-            size: size,
+          child: SnowLedge(
             radius: radius,
-            pixels: EggFont.pixelsOf(context),
-            smooth: EggFont.smoothOf(context),
+            child: CoverArt(
+              coverKey: coverKey,
+              size: size,
+              radius: radius,
+              pixels: EggFont.pixelsOf(context),
+              smooth: EggFont.smoothOf(context),
+            ),
           ),
         ),
       ),

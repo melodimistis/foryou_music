@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../app/motion.dart';
 import 'cover_gradient.dart';
 import 'cover_palette.dart';
 import 'fluid_clock.dart';
@@ -107,6 +108,7 @@ class _CoverFluidState extends State<CoverFluid> {
   Widget _backdrop(BuildContext context) {
     if (CoverFluid._broken) {
       return AnimatedSwitcher(
+        transitionBuilder: fadeSwitch,
         duration: const Duration(milliseconds: 900),
         child: CoverGradient(
           key: ValueKey(widget.palette),

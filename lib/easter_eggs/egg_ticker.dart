@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -23,15 +24,26 @@ abstract class EggAnimatedState<T extends StatefulWidget> extends State<T>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final state = WidgetsBinding.instance.lifecycleState;
-    _foreground = state == null || state == AppLifecycleState.resumed;
+    _foreground = state == null || _visible(state);
     sync();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _foreground = state == AppLifecycleState.resumed;
+    _foreground = _visible(state);
     sync();
   }
+
+  static bool _visible(AppLifecycleState state) => switch (state) {
+    AppLifecycleState.resumed => true,
+    AppLifecycleState.inactive => switch (defaultTargetPlatform) {
+      TargetPlatform.linux ||
+      TargetPlatform.windows ||
+      TargetPlatform.macOS => true,
+      _ => false,
+    },
+    _ => false,
+  };
 
   void sync() {
     final run = _foreground && !still && !done;

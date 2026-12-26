@@ -32,13 +32,14 @@ class LyricLine {
       key == Lyrics.fileTranslation ? translation : translations[key];
 
   LyricLine copyWith({
+    List<LyricWord>? words,
     String? translation,
     Map<String, String>? translations,
     List<String>? extra,
   }) => LyricLine(
     time,
     text,
-    words: words,
+    words: words ?? this.words,
     extra: extra ?? this.extra,
     romaji: romaji,
     translation: translation ?? this.translation,

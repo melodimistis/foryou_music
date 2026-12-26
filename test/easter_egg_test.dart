@@ -348,6 +348,38 @@ void main() {
       expect(painter(), findsNothing);
     });
 
+    for (final (platform, runs) in [
+      (TargetPlatform.linux, true),
+      (TargetPlatform.android, false),
+    ]) {
+      testWidgets(
+        'an unfocused window ${runs ? 'keeps moving' : 'rests'} on $platform',
+        (tester) async {
+          await tester.pumpWidget(app(onTap: () {}));
+          eggs.preview(hearts);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 800));
+          bool running() => tester
+              .state<ParticleOverlayState>(find.byType(ParticleOverlay))
+              .running;
+          final binding = tester.binding;
+          binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          await tester.pump();
+          expect(running(), runs);
+          binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+          expect(running(), isFalse);
+          binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          await tester.pump();
+          expect(running(), isTrue);
+          eggs.stopPreview();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 800));
+        },
+        variant: TargetPlatformVariant.only(platform),
+      );
+    }
+
     testWidgets('stops in the background and with reduce motion', (
       tester,
     ) async {

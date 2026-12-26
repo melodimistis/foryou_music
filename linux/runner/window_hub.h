@@ -6,6 +6,8 @@
 
 void window_hub_choose_backend();
 
+gboolean window_hub_present();
+
 void window_hub_prepare(GtkWindow* window);
 
 void window_hub_attach(GtkApplication* app, GtkWindow* window, FlView* view);

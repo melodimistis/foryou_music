@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../app/motion.dart';
+import '../easter_eggs/ambient/snow_ledge.dart';
 import '../app/layout.dart';
 import '../cover_colors/cover_fluid.dart';
 import '../cover_colors/cover_palette.dart';
@@ -378,52 +380,56 @@ class _YoruHeadlineState extends State<YoruHeadline> {
     );
     return Padding(
       padding: EdgeInsets.fromLTRB(24, look.top, 24, 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: SizedBox(
-          height: look.height,
-          child: CoverFluid(
-            palette: _palette,
-            quiet: _words,
-            child: AnimatedSwitcher(
-              duration: YoruHeadline.change,
-              child: Material(
-                key: ValueKey(_words),
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: message.payload.isEmpty
-                      ? null
-                      : () => _messages?.open(message.payload),
-                  child: Padding(
-                    padding: EdgeInsets.all(look.pad),
-                    child: look.corner
-                        ? Stack(
-                            children: [
-                              if (cover != null)
+      child: SnowLedge(
+        radius: 20,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: SizedBox(
+            height: look.height,
+            child: CoverFluid(
+              palette: _palette,
+              quiet: _words,
+              child: AnimatedSwitcher(
+                transitionBuilder: fadeSwitch,
+                duration: YoruHeadline.change,
+                child: Material(
+                  key: ValueKey(_words),
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: message.payload.isEmpty
+                        ? null
+                        : () => _messages?.open(message.payload),
+                    child: Padding(
+                      padding: EdgeInsets.all(look.pad),
+                      child: look.corner
+                          ? Stack(
+                              children: [
+                                if (cover != null)
+                                  Align(
+                                    alignment: Alignment.topRight,
+                                    child: cover,
+                                  ),
                                 Align(
-                                  alignment: Alignment.topRight,
-                                  child: cover,
-                                ),
-                              Align(
-                                alignment: Alignment.bottomLeft,
-                                child: words,
-                              ),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
+                                  alignment: Alignment.bottomLeft,
                                   child: words,
                                 ),
-                              ),
-                              if (cover != null) ...[
-                                SizedBox(width: look.gap),
-                                cover,
                               ],
-                            ],
-                          ),
+                            )
+                          : Row(
+                              children: [
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: words,
+                                  ),
+                                ),
+                                if (cover != null) ...[
+                                  SizedBox(width: look.gap),
+                                  cover,
+                                ],
+                              ],
+                            ),
+                    ),
                   ),
                 ),
               ),

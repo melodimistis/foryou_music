@@ -472,6 +472,22 @@ void main() {
         ('drop dead', 'Olivia Rodrigo', album, 2026, 1, 225005),
         ('honeybee', 'Olivia Rodrigo', album, 2026, 3, 223019),
         ('cigarette smoke', 'Olivia Rodrigo', album, 2026, 13, 340949),
+        (
+          'All I Want for Christmas Is You',
+          'Mariah Carey',
+          'Merry Christmas',
+          1994,
+          2,
+          241568,
+        ),
+        (
+          'Last Christmas (Single Version)',
+          'Wham!',
+          'Last Christmas - Single',
+          1984,
+          1,
+          264966,
+        ),
       ];
       for (final (title, artist, album, year, track, ms) in songs) {
         expect(

@@ -36,6 +36,29 @@ class EggSpark {
 class EggLyricFx {
   EggLyricFx._();
 
+  static const wholeStep = Duration(milliseconds: 55);
+  static const wholeWord = Duration(milliseconds: 260);
+  static final _whole = Expando<LyricLine>();
+  static final _pieces = RegExp(r'\S+\s*');
+
+  static bool splits(LyricStylePiece? look, LyricLine line) =>
+      look != null && look.wholeLines && line.words.isEmpty && !line.isGap;
+
+  static LyricLine lineOf(LyricStylePiece? look, LyricLine line) {
+    if (!splits(look, line)) return line;
+    return _whole[line] ??= line.copyWith(
+      words: [
+        for (final (i, m) in _pieces.allMatches(line.text).indexed)
+          LyricWord(line.time + wholeStep * i, m[0]!),
+      ],
+    );
+  }
+
+  static Duration endOf(LyricStylePiece? look, LyricLine line, Duration end) {
+    if (!splits(look, line)) return end;
+    return lineOf(look, line).words.last.time + wholeWord;
+  }
+
   static const jellyTime = 0.9;
   static const hopTime = 0.32;
   static const hopHeight = 6.0;

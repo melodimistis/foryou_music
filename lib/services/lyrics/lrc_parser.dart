@@ -36,11 +36,8 @@ String _bare(String s) => s.toLowerCase().replaceAll(_notLetter, '');
 String? _extFor(Map<int, String> found, int ms, String original) {
   var value = found[ms];
   if (value == null) {
-    for (final e in found.entries) {
-      if ((e.key - ms).abs() <= _extSlackMs) {
-        value = e.value;
-        break;
-      }
+    for (var gap = 1; gap <= _extSlackMs && value == null; gap++) {
+      value = found[ms - gap] ?? found[ms + gap];
     }
   }
   if (value == null || _bare(value) == _bare(original)) return null;

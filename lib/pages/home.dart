@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/format.dart';
+import '../easter_eggs/ambient/snow_ledge.dart';
 import '../models/album.dart';
 import '../models/song.dart';
 import '../providers/collections_controller.dart';
@@ -83,7 +84,9 @@ class _HomePageState extends State<HomePage> {
           SizedBox(
             height: _BigSongCard.sizeOn(context).height,
             child: ShelfScroll(
+              above: SnowLedge.room,
               child: ListView.separated(
+                clipBehavior: Clip.none,
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 itemCount: lib.mostPlayed.length,
@@ -110,7 +113,7 @@ class _HomePageState extends State<HomePage> {
           _Heading(context.l.homeContinue),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 24),
-            child: _ContinueCard(),
+            child: SnowLedge(radius: 28, child: _ContinueCard()),
           ),
         ],
         const _PlaylistShelf(),
@@ -119,7 +122,9 @@ class _HomePageState extends State<HomePage> {
           SizedBox(
             height: 116 + roomForText(context, 54),
             child: ShelfScroll(
+              above: SnowLedge.room,
               child: ListView.separated(
+                clipBehavior: Clip.none,
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 itemCount: lib.favouriteAlbums.length,
@@ -245,75 +250,78 @@ class _BigSongCard extends StatelessWidget {
       actions: (context) => songActions(context, song),
       child: GestureDetector(
         onTap: onTap,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: SizedBox.fromSize(
-            size: size,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                FittedBox(
-                  fit: BoxFit.cover,
-                  child: CoverArt(
-                    coverKey: song.coverKey,
-                    size: size.height,
-                    radius: 0,
-                  ),
-                ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: [0.45, 1],
-                      colors: [Colors.transparent, Colors.black87],
+        child: SnowLedge.card(
+          radius: 14,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox.fromSize(
+              size: size,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.cover,
+                    child: CoverArt(
+                      coverKey: song.coverKey,
+                      size: size.height,
+                      radius: 0,
                     ),
                   ),
-                ),
-                Positioned(
-                  left: mini ? 12 : 14,
-                  right: mini ? 8 : 10,
-                  bottom: mini ? 10 : 12,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              song.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontFamily: 'Inter',
-                                fontSize: mini ? 17 : 20,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              artistOrUnknown(song.artist, context.l),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontFamily: 'Inter',
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0.45, 1],
+                        colors: [Colors.transparent, Colors.black87],
                       ),
-                      Icon(
-                        Icons.play_arrow_rounded,
-                        color: Colors.white,
-                        size: mini ? 26 : 32,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  Positioned(
+                    left: mini ? 12 : 14,
+                    right: mini ? 8 : 10,
+                    bottom: mini ? 10 : 12,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                song.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontFamily: 'Inter',
+                                  fontSize: mini ? 17 : 20,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                artistOrUnknown(song.artist, context.l),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: mini ? 26 : 32,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -369,7 +377,9 @@ class _RecentGrid extends StatelessWidget {
       borderRadius: const BorderRadius.all(Radius.circular(14)),
       child: Row(
         children: [
-          CoverArt(coverKey: s.coverKey, size: 56, radius: 8),
+          SnowLedge.small(
+            child: CoverArt(coverKey: s.coverKey, size: 56, radius: 8),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -667,7 +677,9 @@ class _SongShelf extends StatelessWidget {
     return SizedBox(
       height: 116 + roomForText(context, 54),
       child: ShelfScroll(
+        above: SnowLedge.room,
         child: ListView.separated(
+          clipBehavior: Clip.none,
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 24),
           itemCount: songs.length,
@@ -692,7 +704,13 @@ class _SongShelf extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        CoverArt(coverKey: s.coverKey, size: 116, radius: 10),
+                        SnowLedge.card(
+                          child: CoverArt(
+                            coverKey: s.coverKey,
+                            size: 116,
+                            radius: 10,
+                          ),
+                        ),
                         const SizedBox(height: 6),
                         Text(
                           s.title,
@@ -760,7 +778,9 @@ class _PlaylistShelf extends StatelessWidget {
         SizedBox(
           height: 116 + roomForText(context, 34),
           child: ShelfScroll(
+            above: SnowLedge.room,
             child: ListView.separated(
+              clipBehavior: Clip.none,
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 24),
               itemCount: tiles.length,
@@ -802,7 +822,7 @@ class _ShelfTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                cover,
+                SnowLedge.card(child: cover),
                 const SizedBox(height: 6),
                 Text(
                   title,
@@ -846,7 +866,7 @@ class _AlbumTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                cover,
+                SnowLedge.card(child: cover),
                 const SizedBox(height: 6),
                 Text(
                   album.title,

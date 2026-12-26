@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../app/motion.dart';
 import '../providers/player_controller.dart';
 import '../services/haptics.dart';
 import 'ambient/light.dart';
@@ -445,6 +446,7 @@ class EggStickerStageState extends EggAnimatedState<EggStickerStage> {
               opacity: shown ? 1 : 0,
               duration: _still ? Duration.zero : EggStickerStage.fade,
               child: AnimatedSwitcher(
+                transitionBuilder: fadeSwitch,
                 duration: _still ? Duration.zero : EggStickerStage.appear,
                 child: cover == null || piece == null
                     ? const SizedBox.expand(key: ValueKey('no-stickers'))
@@ -754,6 +756,7 @@ class EggCoverStickersState extends State<EggCoverStickers> {
         Positioned.fill(
           child: IgnorePointer(
             child: AnimatedSwitcher(
+              transitionBuilder: fadeSwitch,
               duration: still ? Duration.zero : AppTint.fade,
               child: glow == null
                   ? const SizedBox.expand(key: ValueKey('no-glow'))

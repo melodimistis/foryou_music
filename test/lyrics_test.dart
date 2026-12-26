@@ -270,4 +270,13 @@ void main() {
     expect(Lyrics.languageTags('zh_Hant').first, 'zh-hant');
     expect(Lyrics.languageTags('zh_Hans'), contains('zh-cn'));
   });
+
+  test('a translation a few ms off still finds its line', () {
+    final text = base64.encode(utf8.encode('hati'));
+    Lyrics read(int ms) =>
+        parseLyrics('[x-translation:$ms:$text]\n[00:10.00]heart');
+    expect(read(10015).lines.single.translation, 'hati');
+    expect(read(9985).lines.single.translation, 'hati');
+    expect(read(10016).lines.single.translation, isNull);
+  });
 }

@@ -4,12 +4,14 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../app/motion.dart';
 import '../providers/player_controller.dart';
 import 'easter_egg_controller.dart';
 import 'egg_entry.dart';
 import 'memories.dart';
 import 'moments.dart';
 import 'ambient/drips.dart';
+import 'ambient/garland.dart';
 import 'ambient/glass.dart';
 import 'ambient/grain.dart';
 import 'ambient/light.dart';
@@ -23,6 +25,9 @@ import 'ambient/photos.dart';
 import 'ambient/rose.dart';
 import 'ambient/scanlines.dart';
 import 'ambient/smoke.dart';
+import 'ambient/snow.dart';
+import 'ambient/snow_field.dart';
+import 'ambient/snow_ledge.dart';
 import 'ambient/waves.dart';
 import 'particles/particle_overlay.dart';
 import 'stickers.dart';
@@ -46,6 +51,7 @@ class _EasterEggLayerState extends State<EasterEggLayer>
   final _levels = <int, ValueNotifier<double>>{};
   final _bars = ValueNotifier<double>(0);
   final _clock = EggClock();
+  final _snow = SnowField();
   MomentsPiece? _moments;
   String? _greeted;
   bool _still = false;
@@ -175,12 +181,13 @@ class _EasterEggLayerState extends State<EasterEggLayer>
             valueListenable: _shake,
             builder: (context, offset, child) =>
                 Transform.translate(offset: offset, child: child),
-            child: widget.child,
+            child: SnowScope(field: _snow, child: widget.child),
           ),
           Positioned.fill(
             child: IgnorePointer(
               child: AnimatedSwitcher(
                 duration: still ? Duration.zero : EasterEggLayer.fade,
+                transitionBuilder: fadeSwitch,
                 child: show == null
                     ? const SizedBox.expand(key: ValueKey('no-egg'))
                     : EggView(
@@ -195,11 +202,27 @@ class _EasterEggLayerState extends State<EasterEggLayer>
           Positioned.fill(
             child: AnimatedSwitcher(
               duration: still ? Duration.zero : EasterEggLayer.fade,
+              transitionBuilder: fadeSwitch,
               child: show?.photos == null
                   ? const SizedBox.shrink(key: ValueKey('no-photos'))
                   : PhotosOverlay(
                       key: ValueKey('photos-${show!.key}'),
                       piece: show.photos!,
+                      still: still,
+                    ),
+            ),
+          ),
+          Positioned.fill(
+            child: AnimatedSwitcher(
+              duration: still ? Duration.zero : EasterEggLayer.fade,
+              transitionBuilder: fadeSwitch,
+              child: show?.snow == null
+                  ? const SizedBox.shrink(key: ValueKey('no-snow'))
+                  : SnowOverlay(
+                      key: ValueKey('snow-${show!.key}'),
+                      piece: show.snow!,
+                      field: _snow,
+                      level: _level(0),
                       still: still,
                     ),
             ),
@@ -250,6 +273,7 @@ class EggView extends StatelessWidget {
         piece is CracksPiece ||
         piece is CurtainPiece ||
         piece is CamcorderPiece ||
+        piece is GarlandPiece ||
         piece is PulsePiece) {
       return child;
     }
@@ -290,7 +314,8 @@ class EggView extends StatelessWidget {
             FavoritePiece() ||
             ThumbPiece() => const SizedBox.shrink(),
             FilmPiece() => FilmOverlay(piece: piece, still: still),
-            PhotosPiece() => const SizedBox.shrink(),
+            PhotosPiece() || SnowPiece() => const SizedBox.shrink(),
+            GarlandPiece() => GarlandOverlay(piece: piece, still: still),
             CracksPiece() => CracksOverlay(piece: piece, still: still),
             CurtainPiece() => CurtainOverlay(piece: piece, still: still),
             SmokePiece() => SmokeOverlay(piece: piece, still: still),

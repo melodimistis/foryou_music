@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app/motion.dart';
 import '../app/scroll_behavior.dart';
 import '../l10n/l10n.dart';
 import '../services/room/state.dart';
@@ -428,6 +429,7 @@ class RoomCover extends StatelessWidget {
     return SizedBox.square(
       dimension: side,
       child: AnimatedSwitcher(
+        transitionBuilder: fadeSwitch,
         duration: const Duration(milliseconds: 360),
         switchInCurve: Curves.easeOut,
         switchOutCurve: Curves.easeIn,
