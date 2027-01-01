@@ -494,13 +494,8 @@ class _MainWrapperState extends State<MainWrapper>
       const Interval(0.4, 0.95).transform(t),
     );
 
-    final reach = growing && _growOver;
-    Widget stretched(Widget child) => PanelStretch(
-      pending: rest - width,
-      least: reach ? _restoredWidth(w) - width : 0,
-      most: reach ? w - width : 0,
-      child: child,
-    );
+    Widget stretched(Widget child) =>
+        PanelStretch(pending: rest - width, child: child);
 
     return Stack(
       children: [

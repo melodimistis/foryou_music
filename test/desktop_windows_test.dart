@@ -240,8 +240,40 @@ void main() {
       expect(SmallModel.lyricsBelow(const Size(200, 1000)), isTrue);
       expect(LongModel.scaleFor(150), 1);
       expect(LongModel.scaleFor(330), 1.5);
-      expect(WideLayout.coverFor(const Size(1920, 1048)), 560);
-      expect(WideLayout.coverFor(const Size(760, 520)), lessThan(400));
+      for (final size in const [
+        Size(1920, 1048),
+        Size(1600, 900),
+        Size(1366, 736),
+        Size(1700, 420),
+      ]) {
+        final cover = WideLayout.coverFor(size);
+        final left = WideLayout.coverLeft(size);
+        final (words, width) = WideLayout.lyricsSpan(size);
+        expect(size.width - words - width, closeTo(left, 0.5), reason: '$size');
+        expect(left, greaterThan(size.width * 0.1), reason: '$size');
+        expect(
+          words - left - cover,
+          closeTo(cover * 0.27, 0.5),
+          reason: '$size',
+        );
+      }
+      expect(
+        WideLayout.lyricsScale(const Size(1920, 1048)) * 26,
+        closeTo(44.6, 0.5),
+      );
+    });
+
+    test('a smaller Player window keeps the layout it always had', () {
+      for (final size in const [Size(900, 560), Size(760, 520)]) {
+        final pad = WideLayout.padFor(size);
+        final cover = WideLayout.coverFor(size);
+        expect(cover, closeTo(size.width * 0.36, 0.01));
+        expect(WideLayout.coverLeft(size), pad);
+        final (words, width) = WideLayout.lyricsSpan(size);
+        expect(words, closeTo(pad + cover + pad * 1.5, 0.01));
+        expect(words + width, closeTo(size.width - pad, 0.01));
+        expect(WideLayout.lyricsScale(size), closeTo(size.width / 900, 0.01));
+      }
     });
   });
 

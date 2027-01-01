@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -1428,7 +1429,7 @@ void main() {
     await openPanel(tester);
     await tester.tap(find.byTooltip('Maximize'));
     await tester.pumpAndSettle();
-    final stage = find.byType(LyricsStage);
+    final stage = find.byType(PanelStage);
     final cover = find.descendant(of: stage, matching: find.byType(CoverArt));
     final words = find.descendant(
       of: stage,
@@ -1482,6 +1483,56 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(tester.getCenter(cover).dx, middle);
+    await tester.pumpWidget(const SizedBox());
+    await tearDownLibrary(tester);
+  });
+
+  testWidgets('desktop: the wide player takes hurried presses at any size', (
+    tester,
+  ) async {
+    await openPanel(tester);
+    final random = math.Random(7);
+    const icons = [
+      Icons.lyrics_outlined,
+      Icons.queue_music_rounded,
+      Icons.open_in_full_rounded,
+      Icons.close_fullscreen_rounded,
+    ];
+    for (final size in const [
+      Size(1440, 900),
+      Size(1366, 640),
+      Size(1140, 560),
+      Size(1920, 1080),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pump();
+      for (var i = 0; i < 30; i++) {
+        final button = find.descendant(
+          of: find.byType(MusicPlayerPage),
+          matching: find.byIcon(icons[random.nextInt(icons.length)]),
+        );
+        if (button.evaluate().isNotEmpty) {
+          await tester.tap(button.last, warnIfMissed: false);
+        }
+        await tester.pump(Duration(milliseconds: 20 + random.nextInt(160)));
+        expect(tester.takeException(), isNull, reason: '$size $i');
+      }
+      await tester.pumpAndSettle();
+      final full = find.byTooltip('Maximize');
+      if (full.evaluate().isNotEmpty) await tester.tap(full);
+      await tester.pumpAndSettle();
+      final page = tester.getRect(find.byType(MusicPlayerPage));
+      final pause = tester.getRect(
+        find.descendant(
+          of: find.byType(MusicPlayerPage),
+          matching: find.byIcon(Icons.pause_rounded),
+        ),
+      );
+      final queue = tester.getRect(find.byIcon(Icons.queue_music_rounded).last);
+      expect(pause.bottom, lessThan(page.bottom), reason: '$size');
+      expect(queue.right, greaterThan(page.right - 140), reason: '$size');
+      expect(tester.takeException(), isNull, reason: '$size');
+    }
     await tester.pumpWidget(const SizedBox());
     await tearDownLibrary(tester);
   });

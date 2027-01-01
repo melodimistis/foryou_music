@@ -106,6 +106,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
   late bool _lyrics = widget.first == PanelView.lyrics;
   late bool _queue = widget.first == PanelView.queue;
   bool _sideways = false;
+  bool _sideQueue = false;
   PlayerMorphState? _morph;
 
   @override
@@ -171,32 +172,39 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
 
   void _toggleQueue() => _setQueue(!_showQueue);
 
-  Widget _stage(Widget stage, {Key? key, bool queue = false}) =>
-      AnimatedSwitcher(
-        key: key,
-        duration: const Duration(milliseconds: 360),
-        reverseDuration: const Duration(milliseconds: 200),
-        switchInCurve: LyricsStage.ease,
-        switchOutCurve: Curves.easeIn,
-        layoutBuilder: (current, previous) =>
-            Stack(fit: StackFit.expand, children: [...previous, ?current]),
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween(
-              begin: const Offset(0, 0.025),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
-        ),
-        child: queue
-            ? MorphReveal(
-                key: const ValueKey('queue'),
-                child: QueueList(inset: 16, onPicked: () => _setQueue(false)),
-              )
-            : stage,
-      );
+  Widget _stage(
+    Widget stage, {
+    Key? key,
+    bool queue = false,
+    double queueEnd = 0,
+  }) => AnimatedSwitcher(
+    key: key,
+    duration: const Duration(milliseconds: 360),
+    reverseDuration: const Duration(milliseconds: 200),
+    switchInCurve: LyricsStage.ease,
+    switchOutCurve: Curves.easeIn,
+    layoutBuilder: (current, previous) =>
+        Stack(fit: StackFit.expand, children: [...previous, ?current]),
+    transitionBuilder: (child, animation) => FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.025),
+          end: Offset.zero,
+        ).animate(animation),
+        child: child,
+      ),
+    ),
+    child: queue
+        ? MorphReveal(
+            key: const ValueKey('queue'),
+            child: Padding(
+              padding: EdgeInsets.only(bottom: queueEnd),
+              child: QueueList(inset: 16, onPicked: () => _setQueue(false)),
+            ),
+          )
+        : stage,
+  );
 
   Widget _upright(Song song) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: PlayerMotion.side),
@@ -208,10 +216,9 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
             key: _stageKey,
             LyricsStage(
               key: const ValueKey('stage'),
-              beside: false,
               lyricsOn: _showLyrics,
               cover: _CoverPanel(song: song, swiping: _swiping),
-              lyrics: (_) => MorphReveal(child: PlayerLyrics(song: song)),
+              lyrics: MorphReveal(child: PlayerLyrics(song: song)),
             ),
           ),
         ),
@@ -258,14 +265,13 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
                   queue: queue,
                   LyricsStage(
                     key: const ValueKey('stage'),
-                    beside: false,
                     lyricsOn: lyrics,
                     cover: _CoverPanel(
                       song: song,
                       title: false,
                       swiping: _swiping,
                     ),
-                    lyrics: (_) => MorphReveal(
+                    lyrics: MorphReveal(
                       child: PlayerLyrics(song: song, title: false),
                     ),
                   ),
@@ -323,6 +329,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
   Widget _panelBody(Song song) {
     final queue = _showQueue;
     final lyrics = _showLyrics && !queue;
+    if (queue || lyrics) _sideQueue = queue;
     final onCollapse = widget.onCollapse;
     final onMax = widget.onMax;
     final onDetach = widget.onDetach;
@@ -382,32 +389,54 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
                       ],
                     ),
                   Expanded(
-                    child: _stage(
-                      queue: queue,
-                      LyricsStage(
-                        key: const ValueKey('stage'),
-                        beside: widget.coverBeside,
+                    child: PanelStage(
+                      wide: widget.coverBeside,
+                      sideOn: lyrics || queue,
+                      cover: _CoverPanel(
+                        song: song,
+                        steady: true,
+                        title: false,
+                      ),
+                      title: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(height: 16),
+                          _TitleRow(song: song),
+                          _SongNote(song: song),
+                        ],
+                      ),
+                      transport: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PlayerSeekBar(),
+                          SizedBox(height: 8),
+                          _Controls(),
+                        ],
+                      ),
+                      caption: _YoruCaption(lyricsOn: lyrics),
+                      bar: (gathered) => _BottomRow(
+                        song: song,
                         lyricsOn: lyrics,
-                        cover: _CoverPanel(song: song, steady: true),
-                        lyrics: (title) =>
-                            PlayerLyrics(song: song, title: title),
+                        onLyrics: _toggleLyrics,
+                        queueOn: queue,
+                        onQueue: _toggleQueue,
+                        gathered: gathered,
+                      ),
+                      side: ({required wide, required scale}) => _stage(
+                        queue: _sideQueue,
+                        queueEnd: wide ? _BottomRow.slot + 28 : 0,
+                        SizedLyrics(
+                          key: const ValueKey('words'),
+                          scale: scale,
+                          child: PlayerLyrics(
+                            song: song,
+                            title: !wide,
+                            air: wide ? 1 : 0,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  const PlayerSeekBar(),
-                  const SizedBox(height: 8),
-                  const _Controls(),
-                  const SizedBox(height: 16),
-                  _BottomRow(
-                    song: song,
-                    lyricsOn: lyrics,
-                    onLyrics: _toggleLyrics,
-                    queueOn: queue,
-                    onQueue: _toggleQueue,
-                  ),
-                  _YoruCaption(lyricsOn: lyrics),
-                  const SizedBox(height: 12),
                 ],
               ),
             ),
@@ -470,43 +499,20 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
 }
 
 class PanelStretch extends InheritedWidget {
-  const PanelStretch({
-    super.key,
-    this.pending = 0,
-    this.least = 0,
-    this.most = 0,
-    required super.child,
-  });
+  const PanelStretch({super.key, this.pending = 0, required super.child});
 
   final double pending;
-  final double least;
-  final double most;
 
-  static PanelStretch? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<PanelStretch>();
-
-  static double coverSize(BuildContext context, double width, double height) {
-    final stretch = maybeOf(context);
-    final least = stretch?.least ?? 0;
-    final most = stretch?.most ?? 0;
-    if (most <= least) return math.min(width, height);
-    final size = lerpDouble(
-      math.min(width + least, height),
-      math.min(width + most, height),
-      (-least / (most - least)).clamp(0.0, 1.0),
-    )!;
-    return math.min(size, width);
-  }
+  static double pendingOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PanelStretch>()?.pending ?? 0;
 
   @override
-  bool updateShouldNotify(PanelStretch old) =>
-      pending != old.pending || least != old.least || most != old.most;
+  bool updateShouldNotify(PanelStretch old) => pending != old.pending;
 }
 
 class LyricsStage extends StatefulWidget {
   const LyricsStage({
     super.key,
-    required this.beside,
     required this.cover,
     required this.lyrics,
     this.lyricsOn = true,
@@ -515,243 +521,466 @@ class LyricsStage extends StatefulWidget {
   static const duration = Duration(milliseconds: 520);
   static const toggle = Duration(milliseconds: 480);
   static const back = 0.85;
-  static const gap = 28.0;
   static const swap = 0.3;
   static const ease = Cubic(0.22, 1, 0.36, 1);
   static const glide = Cubic(0.3, 0.15, 0.2, 1);
 
-  static double coverWidth(double w) => (w - gap) * 5 / 11;
+  static double coverOut(double s) => const Interval(0, 0.55).transform(s);
 
-  final bool beside;
+  static double lyricsIn(double s) => const Interval(0.3, 1).transform(s);
+
+  static void play(AnimationController show, {required bool on}) =>
+      show.animateTo(
+        on ? 1 : 0,
+        duration: on ? toggle : toggle * back,
+        curve: on ? ease : glide,
+      );
+
   final bool lyricsOn;
   final Widget cover;
-  final Widget Function(bool title) lyrics;
+  final Widget lyrics;
 
   @override
   State<LyricsStage> createState() => _LyricsStageState();
 }
 
 class _LyricsStageState extends State<LyricsStage>
-    with TickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: LyricsStage.duration,
-    value: widget.beside ? 1 : 0,
-  );
+    with SingleTickerProviderStateMixin {
   late final AnimationController _show = AnimationController(
     vsync: this,
     duration: LyricsStage.toggle,
     value: widget.lyricsOn ? 1 : 0,
   );
-  double _wide = 0;
-  double _narrow = 0;
-
-  void _remember(double rest) {
-    if (widget.beside) {
-      _wide = rest;
-    } else if (widget.lyricsOn) {
-      _narrow = rest;
-    }
-  }
 
   @override
   void didUpdateWidget(LyricsStage old) {
     super.didUpdateWidget(old);
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (old.lyricsOn != widget.lyricsOn) {
-      if (still) {
-        _show.value = widget.lyricsOn ? 1 : 0;
-      } else {
-        _show.animateTo(
-          widget.lyricsOn ? 1 : 0,
-          duration: widget.lyricsOn
-              ? LyricsStage.toggle
-              : LyricsStage.toggle * LyricsStage.back,
-          curve: widget.lyricsOn ? LyricsStage.ease : LyricsStage.glide,
-        );
-      }
+    if (old.lyricsOn == widget.lyricsOn) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _show.value = widget.lyricsOn ? 1 : 0;
+    } else {
+      LyricsStage.play(_show, on: widget.lyricsOn);
     }
-    if (old.beside == widget.beside) return;
-    if (still || !widget.lyricsOn || _show.value < 0.9) {
-      _c.value = widget.beside ? 1 : 0;
-      return;
-    }
-    _show.value = 1;
-    _c.animateTo(
-      widget.beside ? 1 : 0,
-      duration: widget.beside
-          ? LyricsStage.duration
-          : LyricsStage.duration * LyricsStage.back,
-      curve: widget.beside ? Curves.linear : Curves.easeOutCubic,
-    );
   }
 
   @override
   void dispose() {
-    _c.dispose();
     _show.dispose();
     super.dispose();
   }
 
-  Widget _coverAt({
-    double opacity = 1,
-    double shift = 0,
-    double scale = 1,
-    double least = 0,
-    double most = 0,
-  }) => Opacity(
-    opacity: opacity,
-    child: Transform.translate(
-      offset: Offset(shift, 0),
-      child: Transform.scale(
-        scale: scale,
-        child: PanelStretch(least: least, most: most, child: widget.cover),
-      ),
-    ),
-  );
-
-  Widget _toggling(double w, double s, Widget lyrics, PanelStretch? stretch) {
-    final lyricsIn = const Interval(0.3, 1).transform(s);
-    if (widget.beside) {
-      final coverW = LyricsStage.coverWidth(w);
-      final left = coverW + LyricsStage.gap;
-      final column = w + (coverW - w) * s;
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _show,
+    builder: (context, _) {
+      final s = _show.value;
+      final out = LyricsStage.coverOut(s);
+      final lyricsIn = LyricsStage.lyricsIn(s);
       return Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(
-            key: const ValueKey('cover'),
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: column,
-            child: _coverAt(
-              least: s > 0 ? coverW - column : stretch?.least ?? 0,
-              most: s > 0 ? w - column : stretch?.most ?? 0,
+          if (s < 1)
+            Positioned.fill(
+              key: const ValueKey('cover'),
+              child: Opacity(
+                opacity: 1 - out,
+                child: Transform.scale(
+                  scale: 1 - 0.05 * out,
+                  child: widget.cover,
+                ),
+              ),
             ),
-          ),
           if (s > 0)
-            Positioned(
+            Positioned.fill(
               key: const ValueKey('lyrics'),
-              left: left,
-              top: 0,
-              bottom: 0,
-              width: w - left,
               child: Opacity(
                 opacity: lyricsIn,
                 child: Transform.translate(
-                  offset: Offset((column - coverW) / 2, 0),
-                  child: lyrics,
+                  offset: Offset(0, 20 * (1 - lyricsIn)),
+                  child: widget.lyrics,
                 ),
               ),
             ),
         ],
       );
+    },
+  );
+}
+
+class WideCard {
+  const WideCard._(this.left, this.width, this.wordsLeft, this.wordsWidth);
+
+  factory WideCard.of(Size area, {double? cover}) {
+    final width = cover ?? math.max(leastWidth, coverFor(area, 0, aside: true));
+    final gap = width * 0.27;
+    final t = ((area.width - 800) / 600).clamp(0.0, 1.0);
+    final margin = area.width * lerpDouble(0.04, 0.12, t)!;
+    final words = math.max(
+      0.0,
+      math.min(area.width - margin * 2 - width - gap, width * 1.45),
+    );
+    final left = (area.width - width - gap - words) / 2;
+    return WideCard._(left, width, left + width + gap, words);
+  }
+
+  static const leastWidth = 300.0;
+  static const leastCover = 120.0;
+  static const anchor = 0.42;
+  static const fullScale = Size(364, 571);
+  static const mostScale = 2.6;
+
+  final double left;
+  final double width;
+  final double wordsLeft;
+  final double wordsWidth;
+
+  static double coverFor(Size area, double around, {required bool aside}) {
+    final wanted = aside
+        ? math.min(area.width * 0.31, area.height * 0.5)
+        : math.min(area.width * 0.42, area.height * 0.58);
+    return math.max(leastCover, math.min(wanted, area.height - around - 16));
+  }
+
+  static double lyricsScale(Size slot) => math
+      .min(slot.width / fullScale.width, slot.height / fullScale.height)
+      .clamp(1.0, mostScale)
+      .toDouble();
+}
+
+class SizedLyrics extends StatelessWidget {
+  const SizedLyrics({super.key, required this.scale, required this.child});
+
+  final double scale;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: scale == 1
+          ? media
+          : media.copyWith(
+              textScaler: TextScaler.linear(media.textScaler.scale(1) * scale),
+            ),
+      child: child,
+    );
+  }
+}
+
+enum _Part { cover, side, title, transport, caption, bar }
+
+class PanelStage extends StatefulWidget {
+  const PanelStage({
+    super.key,
+    required this.wide,
+    required this.sideOn,
+    required this.cover,
+    required this.title,
+    required this.transport,
+    required this.caption,
+    required this.bar,
+    required this.side,
+  });
+
+  final bool wide;
+  final bool sideOn;
+  final Widget cover;
+  final Widget title;
+  final Widget transport;
+  final Widget caption;
+  final Widget Function(double gathered) bar;
+  final Widget Function({required bool wide, required double scale}) side;
+
+  @override
+  State<PanelStage> createState() => _PanelStageState();
+}
+
+class _PanelStageState extends State<PanelStage> with TickerProviderStateMixin {
+  late final AnimationController _gather = AnimationController(
+    vsync: this,
+    duration: LyricsStage.duration,
+    value: widget.wide ? 1 : 0,
+  )..addStatusListener(_onGather);
+  late final AnimationController _show = AnimationController(
+    vsync: this,
+    duration: LyricsStage.toggle,
+    value: widget.sideOn ? 1 : 0,
+  );
+  bool _appears = false;
+  double _wide = 0;
+  double _narrow = 0;
+
+  void _onGather(AnimationStatus status) {
+    if (!status.isAnimating) _appears = false;
+  }
+
+  @override
+  void didUpdateWidget(PanelStage old) {
+    super.didUpdateWidget(old);
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (old.sideOn != widget.sideOn) {
+      if (still) {
+        _show.value = widget.sideOn ? 1 : 0;
+      } else {
+        LyricsStage.play(_show, on: widget.sideOn);
+      }
     }
-    final coverOut = const Interval(0, 0.55).transform(s);
-    final lyricsW = _narrow > 0 ? _narrow : w;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        if (s < 1)
-          Positioned.fill(
-            key: const ValueKey('cover'),
-            child: _coverAt(
-              opacity: 1 - coverOut,
-              scale: 1 - 0.05 * coverOut,
-              least: stretch?.least ?? 0,
-              most: stretch?.most ?? 0,
-            ),
-          ),
-        if (s > 0)
-          Positioned(
-            key: const ValueKey('lyrics'),
-            left: w - lyricsW,
-            top: 0,
-            bottom: 0,
-            width: lyricsW,
-            child: Opacity(
-              opacity: lyricsIn,
-              child: Transform.translate(
-                offset: Offset(0, 20 * (1 - lyricsIn)),
-                child: lyrics,
-              ),
-            ),
-          ),
-      ],
+    if (old.wide == widget.wide) return;
+    if (still) {
+      _gather.value = widget.wide ? 1 : 0;
+      return;
+    }
+    if (!_gather.isAnimating) _appears = _show.value > 0.9;
+    _gather.animateTo(
+      widget.wide ? 1 : 0,
+      duration: widget.wide
+          ? LyricsStage.duration
+          : LyricsStage.duration * LyricsStage.back,
+      curve: LyricsStage.glide,
     );
   }
 
   @override
+  void dispose() {
+    _gather.dispose();
+    _show.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final stretch = PanelStretch.maybeOf(context);
-    final titled = widget.lyrics(true);
-    final plain = widget.lyrics(false);
+    final pending = PanelStretch.pendingOf(context);
     return LayoutBuilder(
-      builder: (context, box) => AnimatedBuilder(
-        animation: Listenable.merge([_c, _show]),
-        builder: (context, _) {
-          final w = box.maxWidth;
-          final rest = w + (stretch?.pending ?? 0);
-          _remember(rest);
-          if (_show.value < 1) {
-            final lyrics = widget.beside ? plain : titled;
-            return _toggling(w, _show.value, lyrics, stretch);
-          }
-          const swap = LyricsStage.swap;
-          const gap = LyricsStage.gap;
-          final t = _c.value;
-          final wide = _wide > 0 ? _wide : rest;
-          final narrow = _narrow > 0 ? _narrow : rest;
-          final coverW = LyricsStage.coverWidth(wide);
-          final besideW = wide - gap - coverW;
-          final placed = t >= swap;
-          final lyricsW = placed ? besideW : narrow;
-          final settle = Curves.easeOutCubic.transform(
-            ((t - swap) / (1 - swap)).clamp(0.0, 1.0),
-          );
-          final lyricsFade = placed
-              ? settle
-              : 1 - Curves.easeIn.transform(t / swap);
-          final coverIn = Curves.easeOutCubic.transform(
-            const Interval(0.15, 1).transform(t),
-          );
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              if (t > 0)
-                Positioned(
-                  key: const ValueKey('cover'),
-                  left: w - wide,
-                  top: 0,
-                  bottom: 0,
-                  width: coverW,
-                  child: _coverAt(
-                    opacity: coverIn,
-                    shift: -28 * (1 - coverIn),
-                    scale: 0.94 + 0.06 * coverIn,
-                  ),
-                ),
-              Positioned(
-                key: const ValueKey('lyrics'),
-                left: w - lyricsW,
-                top: 0,
-                bottom: 0,
-                width: lyricsW,
-                child: Opacity(
-                  opacity: lyricsFade.clamp(0.0, 1.0),
-                  child: Transform.translate(
-                    offset: Offset(placed ? 18 * (1 - settle) : 0, 0),
-                    child: placed ? plain : titled,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (context, box) {
+        final rest = box.maxWidth + pending;
+        if (widget.wide) {
+          _wide = rest;
+        } else {
+          _narrow = rest;
+        }
+        return AnimatedBuilder(
+          animation: Listenable.merge([_gather, _show]),
+          builder: (context, _) => _parts(box.biggest, rest),
+        );
+      },
     );
   }
+
+  Widget _parts(Size size, double rest) {
+    const swap = LyricsStage.swap;
+    final g = _gather.value;
+    final s = _show.value;
+    final out = LyricsStage.coverOut(s);
+    final lyricsIn = LyricsStage.lyricsIn(s);
+    final wide = _wide > 0 ? _wide : rest;
+    final placed = g >= swap;
+    final settle = const Interval(0.6, 1).transform(g);
+    final double cover;
+    final double coverScale;
+    if (_appears) {
+      cover = Curves.easeOutCubic.transform(
+        const Interval(0.15, 1).transform(g),
+      );
+      coverScale = 0.94 + 0.06 * cover;
+    } else {
+      cover = lerpDouble(1 - out, 1, g)!;
+      coverScale = lerpDouble(1 - 0.05 * out, 1, g)!;
+    }
+    final slot = Size(
+      WideCard.of(Size(wide, size.height)).wordsWidth,
+      size.height,
+    );
+    final sideFade = placed ? settle : 1 - Curves.easeIn.transform(g / swap);
+    return CustomMultiChildLayout(
+      delegate: _PanelLayout(
+        gathered: g,
+        aside: s,
+        appears: _appears,
+        placed: placed,
+        slide: placed ? 18 * (1 - settle) : 0,
+        lift: placed ? 0 : 20 * (1 - lyricsIn),
+        wide: wide,
+        narrow: _narrow > 0 ? _narrow : rest,
+        rest: rest,
+      ),
+      children: [
+        if (cover > 0)
+          LayoutId(
+            key: const ValueKey(_Part.cover),
+            id: _Part.cover,
+            child: Opacity(
+              opacity: cover,
+              child: Transform.scale(scale: coverScale, child: widget.cover),
+            ),
+          ),
+        if (s > 0)
+          LayoutId(
+            key: const ValueKey(_Part.side),
+            id: _Part.side,
+            child: Opacity(
+              opacity: (lyricsIn * sideFade).clamp(0.0, 1.0),
+              child: widget.side(
+                wide: placed,
+                scale: placed ? WideCard.lyricsScale(slot) : 1,
+              ),
+            ),
+          ),
+        if (cover > 0)
+          LayoutId(
+            key: const ValueKey(_Part.title),
+            id: _Part.title,
+            child: Opacity(opacity: cover, child: widget.title),
+          ),
+        LayoutId(
+          key: const ValueKey(_Part.transport),
+          id: _Part.transport,
+          child: widget.transport,
+        ),
+        LayoutId(
+          key: const ValueKey(_Part.caption),
+          id: _Part.caption,
+          child: Opacity(opacity: (2 * g - 1).abs(), child: widget.caption),
+        ),
+        LayoutId(
+          key: const ValueKey(_Part.bar),
+          id: _Part.bar,
+          child: widget.bar(g),
+        ),
+      ],
+    );
+  }
+}
+
+class _PanelLayout extends MultiChildLayoutDelegate {
+  _PanelLayout({
+    required this.gathered,
+    required this.aside,
+    required this.appears,
+    required this.placed,
+    required this.slide,
+    required this.lift,
+    required this.wide,
+    required this.narrow,
+    required this.rest,
+  });
+
+  static const above = 48.0;
+  static const end = 12.0;
+
+  final double gathered;
+  final double aside;
+  final bool appears;
+  final bool placed;
+  final double slide;
+  final double lift;
+  final double wide;
+  final double narrow;
+  final double rest;
+
+  @override
+  void performLayout(Size size) {
+    final w = size.width;
+    final h = size.height;
+    final g = gathered;
+    final frame = g == 0 ? w : math.min(w, narrow);
+    final frameX = w - frame;
+    final wideX = w - wide;
+    final area = Size(wide, h);
+    final plan = WideCard.of(area);
+    final covers = appears ? 1.0 : g;
+
+    double mix(double a, double b, double t) => a + (b - a) * t;
+
+    final alone = math.max(
+      WideCard.leastWidth,
+      WideCard.coverFor(area, 0, aside: false),
+    );
+    final card = mix(alone, plan.width, aside);
+    final hasTitle = hasChild(_Part.title);
+    final title = hasTitle
+        ? layoutChild(
+            _Part.title,
+            BoxConstraints.tightFor(width: mix(frame, card, covers)),
+          )
+        : Size.zero;
+    final transport = layoutChild(
+      _Part.transport,
+      BoxConstraints.tightFor(width: mix(frame, card, g)),
+    );
+    final caption = layoutChild(_Part.caption, BoxConstraints(maxWidth: frame));
+    final bar = layoutChild(_Part.bar, BoxConstraints.tightFor(width: w));
+
+    final around = 8 + title.height + 8 + transport.height + caption.height;
+    final coverOff = WideCard.coverFor(area, around, aside: false);
+    final coverOn = WideCard.coverFor(area, around, aside: true);
+    final cover = mix(coverOff, coverOn, aside);
+    final middle = wideX + mix(wide / 2, plan.left + plan.width / 2, aside);
+    final cardTop = math.max(0.0, (h - above - cover - around) / 2);
+    final cardLeft = middle - card / 2;
+
+    final captionY = h - end - caption.height;
+    final barY = captionY - bar.height;
+    final transportY = barY - 16 - transport.height;
+    final stageEnd = transportY - 12;
+    final titleY = stageEnd - title.height;
+
+    if (hasChild(_Part.cover)) {
+      final from = Rect.fromLTWH(frameX, 0, frame, math.max(0, titleY));
+      final to = Rect.fromLTWH(middle - cover / 2, cardTop, cover, cover + 16);
+      final rect = Rect.lerp(from, to, covers)!;
+      layoutChild(_Part.cover, BoxConstraints.tight(rect.size));
+      positionChild(_Part.cover, rect.topLeft);
+    }
+    final cardTitle = cardTop + cover + 8;
+    if (hasTitle) {
+      positionChild(
+        _Part.title,
+        Offset(mix(frameX, cardLeft, covers), mix(titleY, cardTitle, covers)),
+      );
+    }
+    final cardTransport = cardTitle + title.height + 8;
+    positionChild(
+      _Part.transport,
+      Offset(mix(frameX, cardLeft, g), mix(transportY, cardTransport, g)),
+    );
+    positionChild(
+      _Part.caption,
+      Offset(
+        mix(frameX + frame / 2, middle, g) - caption.width / 2,
+        mix(captionY, cardTransport + transport.height, g),
+      ),
+    );
+    positionChild(_Part.bar, Offset(0, mix(barY, h - 16 - bar.height, g)));
+
+    if (!hasChild(_Part.side)) return;
+    if (placed) {
+      final away = (wide + alone) / 2 - plan.left - plan.width;
+      layoutChild(_Part.side, BoxConstraints.tight(Size(plan.wordsWidth, h)));
+      positionChild(
+        _Part.side,
+        Offset(wideX + plan.wordsLeft + away * (1 - aside) + slide, 0),
+      );
+    } else {
+      final width = g == 0 ? rest : narrow;
+      layoutChild(
+        _Part.side,
+        BoxConstraints.tight(Size(width, math.max(0, stageEnd))),
+      );
+      positionChild(_Part.side, Offset(w - width, lift));
+    }
+  }
+
+  @override
+  bool shouldRelayout(_PanelLayout old) =>
+      gathered != old.gathered ||
+      aside != old.aside ||
+      appears != old.appears ||
+      placed != old.placed ||
+      slide != old.slide ||
+      lift != old.lift ||
+      wide != old.wide ||
+      narrow != old.narrow ||
+      rest != old.rest;
 }
 
 enum PanelView { cover, lyrics, queue }
@@ -1470,7 +1699,7 @@ class _CoverPanel extends StatelessWidget {
           builder: (context, c) => Center(
             child: _cover(
               context,
-              PanelStretch.coverSize(context, c.maxWidth, c.maxHeight - 16),
+              math.max(0, math.min(c.maxWidth, c.maxHeight - 16)),
               flies: !calling,
             ),
           ),
@@ -1803,13 +2032,17 @@ class _BottomRow extends StatelessWidget {
     required this.onLyrics,
     this.queueOn = false,
     this.onQueue,
+    this.gathered = 0,
   });
+
+  static const slot = 52.0;
 
   final Song song;
   final bool lyricsOn;
   final VoidCallback onLyrics;
   final bool queueOn;
   final VoidCallback? onQueue;
+  final double gathered;
 
   static Future<void> _translate(
     BuildContext context,
@@ -1879,42 +2112,58 @@ class _BottomRow extends StatelessWidget {
     bool open,
     bool staged,
   ) {
-    return Row(
+    final buttons = [
+      IconButton(
+        tooltip: context.l.lyrics,
+        icon: Icon(
+          Icons.lyrics_outlined,
+          color: lyricsOn ? Colors.white : Colors.white70,
+        ),
+        onPressed: onLyrics,
+      ),
+      if (translatable != null) _translateButton(translatable),
+      if (AudioOutput.supported)
+        IconButton(
+          tooltip: context.l.audioOutput,
+          icon: const Icon(Icons.headphones_rounded, color: Colors.white70),
+          onPressed: () => _output(context),
+        ),
+      IconButton(
+        tooltip: context.l.queue,
+        icon: Icon(
+          Icons.queue_music_rounded,
+          color: queueOn ? Colors.white : Colors.white70,
+        ),
+        onPressed: onQueue ?? () => showQueueSheet(context),
+      ),
+      if (!staged)
+        IconButton(
+          tooltip: context.l.room,
+          icon: Icon(
+            Icons.groups_rounded,
+            color: open ? Colors.white : Colors.white70,
+          ),
+          onPressed: () => RoomPage.open(context),
+        ),
+    ];
+    final row = Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        IconButton(
-          tooltip: context.l.lyrics,
-          icon: Icon(
-            Icons.lyrics_outlined,
-            color: lyricsOn ? Colors.white : Colors.white70,
+      children: buttons,
+    );
+    if (gathered == 0) return row;
+    return LayoutBuilder(
+      builder: (context, c) => Align(
+        alignment: Alignment.centerRight,
+        heightFactor: 1,
+        child: Container(
+          width: lerpDouble(c.maxWidth, buttons.length * slot + 12, gathered),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.12 * gathered),
+            borderRadius: BorderRadius.circular(999),
           ),
-          onPressed: onLyrics,
+          child: row,
         ),
-        if (translatable != null) _translateButton(translatable),
-        if (AudioOutput.supported)
-          IconButton(
-            tooltip: context.l.audioOutput,
-            icon: const Icon(Icons.headphones_rounded, color: Colors.white70),
-            onPressed: () => _output(context),
-          ),
-        IconButton(
-          tooltip: context.l.queue,
-          icon: Icon(
-            Icons.queue_music_rounded,
-            color: queueOn ? Colors.white : Colors.white70,
-          ),
-          onPressed: onQueue ?? () => showQueueSheet(context),
-        ),
-        if (!staged)
-          IconButton(
-            tooltip: context.l.room,
-            icon: Icon(
-              Icons.groups_rounded,
-              color: open ? Colors.white : Colors.white70,
-            ),
-            onPressed: () => RoomPage.open(context),
-          ),
-      ],
+      ),
     );
   }
 }
@@ -2232,10 +2481,16 @@ class _QueueTile extends StatelessWidget {
 }
 
 class PlayerLyrics extends StatelessWidget {
-  const PlayerLyrics({super.key, required this.song, this.title = true});
+  const PlayerLyrics({
+    super.key,
+    required this.song,
+    this.title = true,
+    this.air = 0,
+  });
 
   final Song song;
   final bool title;
+  final double air;
 
   @override
   Widget build(BuildContext context) {
@@ -2257,7 +2512,7 @@ class PlayerLyrics extends StatelessWidget {
                   return _NoLyrics(borrowed: song.borrowed);
                 }
                 if (!lyrics.synced) return _PlainLyrics(text: lyrics.plain);
-                return SyncedLyrics(lyrics: lyrics);
+                return SyncedLyrics(lyrics: lyrics, air: air);
               },
             ),
           ),
@@ -2311,12 +2566,15 @@ class _PlainLyrics extends StatelessWidget {
 }
 
 class SyncedLyrics extends StatefulWidget {
-  const SyncedLyrics({super.key, required this.lyrics});
+  const SyncedLyrics({super.key, required this.lyrics, this.air = 0});
 
   final Lyrics lyrics;
+  final double air;
+
+  double get anchor => lerpDouble(usualAnchor, WideCard.anchor, air)!;
 
   static const maxExtrapolation = Duration(seconds: 1);
-  static const anchor = 0.3;
+  static const usualAnchor = 0.3;
   static const waveLine = Duration(milliseconds: 620);
   static const waveStagger = Duration(milliseconds: 45);
   static const waveReach = 8;
@@ -2353,6 +2611,7 @@ class _SyncedLyricsState extends State<SyncedLyrics>
   Timer? _browseTimer;
   int? _hover;
   final _scroll = ScrollController();
+  (double, double, double)? _fitted;
   double _shift = 0;
   int _waveAt = 0;
   late final AnimationController _wave = AnimationController(
@@ -2433,7 +2692,7 @@ class _SyncedLyricsState extends State<SyncedLyrics>
       if (box == null) return;
       final position = _scroll.position;
       final target = RenderAbstractViewport.of(box)
-          .getOffsetToReveal(box, SyncedLyrics.anchor)
+          .getOffsetToReveal(box, widget.anchor)
           .offset
           .clamp(position.minScrollExtent, position.maxScrollExtent);
       final delta = target - position.pixels;
@@ -2457,6 +2716,34 @@ class _SyncedLyricsState extends State<SyncedLyrics>
       _shift = delta + left;
       _waveAt = index;
       _wave.forward(from: 0);
+    });
+  }
+
+  void _fit(double width, double room) {
+    final fit = (width, room, widget.anchor);
+    final before = _fitted;
+    _fitted = fit;
+    if (before == null || before == fit) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _fitted != fit || !_scroll.hasClients) return;
+      if (DateTime.now().difference(_userScrolledAt) <
+          const Duration(seconds: 3)) {
+        return;
+      }
+      final ctx = (_current < 0 ? _introKey : _keys[_current]).currentContext;
+      if (ctx == null || !ctx.mounted) return;
+      final box = ctx.findRenderObject();
+      if (box == null) return;
+      final position = _scroll.position;
+      final left = _offsetOf(_current);
+      if (_wave.isAnimating) _wave.value = 1;
+      _scroll.jumpTo(
+        (RenderAbstractViewport.of(
+                  box,
+                ).getOffsetToReveal(box, widget.anchor).offset -
+                left)
+            .clamp(position.minScrollExtent, position.maxScrollExtent),
+      );
     });
   }
 
@@ -2487,6 +2774,8 @@ class _SyncedLyricsState extends State<SyncedLyrics>
     final lines = widget.lyrics.lines;
     final current = _current;
     final lookAt = eggLyricStyleAt(context);
+    final air = widget.air;
+    final roomy = lyricRoom(context, air);
     final (showTranslation, showRomaji, chosen) = context
         .select<SettingsController?, (bool, bool, String?)>(
           (s) => (
@@ -2512,105 +2801,122 @@ class _SyncedLyricsState extends State<SyncedLyrics>
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
         child: LayoutBuilder(
-          builder: (context, box) => LyricBleed(
-            child: ShaderMask(
-              shaderCallback: (rect) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  Colors.white,
-                  Colors.white,
-                  Colors.transparent,
-                ],
-                stops: [0, 0.08, 0.88, 1],
-              ).createShader(rect),
-              blendMode: BlendMode.dstIn,
-              child: SingleChildScrollView(
-                controller: _scroll,
-                padding: EdgeInsets.fromLTRB(
-                  LyricFocus.bleed,
-                  40,
-                  LyricFocus.bleed,
-                  box.hasBoundedHeight
-                      ? math.max(40, box.maxHeight * (1 - SyncedLyrics.anchor))
-                      : 40,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (lines.first.time > Duration.zero && !lines.first.isGap)
-                      _waving(
-                        -1,
-                        _Dots(
-                          key: _introKey,
-                          active: current < 0,
-                          look: lookAt(Duration.zero),
-                          clock: _clock,
+          builder: (context, box) {
+            _fit(box.maxWidth, roomy);
+            return LyricBleed(
+              child: ShaderMask(
+                shaderCallback: (rect) => LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: const [
+                    Colors.transparent,
+                    Colors.white,
+                    Colors.white,
+                    Colors.transparent,
+                  ],
+                  stops: [
+                    0,
+                    lerpDouble(0.08, 0.14, air)!,
+                    lerpDouble(0.88, 0.8, air)!,
+                    1,
+                  ],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  padding: EdgeInsets.fromLTRB(
+                    LyricFocus.bleed,
+                    box.hasBoundedHeight
+                        ? lerpDouble(
+                            40,
+                            math.max(40, box.maxHeight * widget.anchor),
+                            air,
+                          )!
+                        : 40,
+                    LyricFocus.bleed,
+                    box.hasBoundedHeight
+                        ? math.max(40, box.maxHeight * (1 - widget.anchor))
+                        : 40,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (lines.first.time > Duration.zero &&
+                          !lines.first.isGap)
+                        _waving(
+                          -1,
+                          _Dots(
+                            key: _introKey,
+                            active: current < 0,
+                            look: lookAt(Duration.zero),
+                            clock: _clock,
+                          ),
                         ),
-                      ),
-                    for (final (i, line) in lines.indexed)
-                      _waving(
-                        i,
-                        MouseRegion(
-                          cursor: mayLead
-                              ? SystemMouseCursors.click
-                              : MouseCursor.defer,
-                          onEnter: (_) => setState(() => _hover = i),
-                          onExit: (_) {
-                            if (_hover == i) setState(() => _hover = null);
-                          },
-                          child: GestureDetector(
-                            key: _keys[i],
-                            behavior: HitTestBehavior.opaque,
-                            onTap: mayLead
-                                ? () => _player.seek(line.time)
-                                : null,
-                            child: LyricFocus(
-                              distance: _browsing || _hover == i
-                                  ? 0
-                                  : i - math.max(current, -1),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
+                      for (final (i, line) in lines.indexed)
+                        _waving(
+                          i,
+                          MouseRegion(
+                            cursor: mayLead
+                                ? SystemMouseCursors.click
+                                : MouseCursor.defer,
+                            onEnter: (_) => setState(() => _hover = i),
+                            onExit: (_) {
+                              if (_hover == i) setState(() => _hover = null);
+                            },
+                            child: GestureDetector(
+                              key: _keys[i],
+                              behavior: HitTestBehavior.opaque,
+                              onTap: mayLead
+                                  ? () => _player.seek(line.time)
+                                  : null,
+                              child: LyricFocus(
+                                air: air,
+                                distance: _browsing || _hover == i
+                                    ? 0
+                                    : i - math.max(current, -1),
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: lyricGap(roomy, air),
+                                  ),
+                                  child: line.isGap
+                                      ? _Dots(
+                                          active: i == current,
+                                          look: lookAt(line.time),
+                                          clock: _clock,
+                                        )
+                                      : LyricLineView(
+                                          air: air,
+                                          line: EggLyricFx.lineOf(
+                                            lookAt(line.time),
+                                            line,
+                                          ),
+                                          look: lookAt(line.time),
+                                          showTranslation: showTranslation,
+                                          translationKey: translationKey,
+                                          showRomaji: showRomaji,
+                                          state: i == current
+                                              ? LineState.current
+                                              : (i < current
+                                                    ? LineState.past
+                                                    : LineState.future),
+                                          clock: _clock,
+                                          end: EggLyricFx.endOf(
+                                            lookAt(line.time),
+                                            line,
+                                            _lineEnd(i),
+                                          ),
+                                        ),
                                 ),
-                                child: line.isGap
-                                    ? _Dots(
-                                        active: i == current,
-                                        look: lookAt(line.time),
-                                        clock: _clock,
-                                      )
-                                    : LyricLineView(
-                                        line: EggLyricFx.lineOf(
-                                          lookAt(line.time),
-                                          line,
-                                        ),
-                                        look: lookAt(line.time),
-                                        showTranslation: showTranslation,
-                                        translationKey: translationKey,
-                                        showRomaji: showRomaji,
-                                        state: i == current
-                                            ? LineState.current
-                                            : (i < current
-                                                  ? LineState.past
-                                                  : LineState.future),
-                                        clock: _clock,
-                                        end: EggLyricFx.endOf(
-                                          lookAt(line.time),
-                                          line,
-                                          _lineEnd(i),
-                                        ),
-                                      ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -2673,9 +2979,15 @@ class _RenderLyricBleed extends RenderShiftedBox {
 }
 
 class LyricFocus extends StatelessWidget {
-  const LyricFocus({super.key, required this.distance, required this.child});
+  const LyricFocus({
+    super.key,
+    required this.distance,
+    this.air = 0,
+    required this.child,
+  });
 
   final int distance;
+  final double air;
   final Widget child;
 
   static const reach = 5;
@@ -2689,13 +3001,26 @@ class LyricFocus extends StatelessWidget {
     return d > 0 ? n * 0.8 : 1.2 + n * 0.9;
   }
 
-  static double opacityFor(int d) {
-    if (d >= 0) return 1 - (d.clamp(0, reach) * 0.08);
-    return switch (d) {
-      -1 => 0.55,
-      -2 => 0.25,
-      _ => 0,
+  static double opacityFor(int d, [double air = 0]) {
+    final usual = d >= 0
+        ? 1 - (d.clamp(0, reach) * 0.08)
+        : switch (d) {
+            -1 => 0.55,
+            -2 => 0.25,
+            _ => 0.0,
+          };
+    if (air == 0) return usual;
+    final few = switch (d) {
+      0 => 1.0,
+      1 => 0.85,
+      2 => 0.6,
+      3 => 0.32,
+      4 => 0.1,
+      -1 => 0.35,
+      -2 => 0.08,
+      _ => 0.0,
     };
+    return lerpDouble(usual, few, air)!;
   }
 
   static double liftFor(int d) => d < 0 ? -10.0 * d.abs().clamp(0, 3) : 0;
@@ -2712,7 +3037,7 @@ class LyricFocus extends StatelessWidget {
         final lo = d.floor(), t = d - lo;
         double mix(double Function(int) f) => f(lo) + (f(lo + 1) - f(lo)) * t;
         final sigma = math.min(mix(sigmaFor), maxSigma);
-        final opacity = mix(opacityFor).clamp(0.0, 1.0);
+        final opacity = mix((d) => opacityFor(d, air)).clamp(0.0, 1.0);
         Widget out = Transform.translate(
           offset: Offset(0, mix(liftFor)),
           child: Opacity(opacity: opacity, child: child),
@@ -2764,6 +3089,14 @@ const _lyricTranslationStyle = TextStyle(
   color: Colors.white70,
 );
 
+double lyricRoom(BuildContext context, double air) {
+  final size = _lyricStyle.fontSize!;
+  final scale = MediaQuery.textScalerOf(context).scale(size) / size;
+  return lerpDouble(1, math.max(1, scale), air)!;
+}
+
+double lyricGap(double room, double air) => room * lerpDouble(8, 12.5, air)!;
+
 class LyricLineView extends StatelessWidget {
   const LyricLineView({
     super.key,
@@ -2771,6 +3104,7 @@ class LyricLineView extends StatelessWidget {
     required this.state,
     required this.clock,
     required this.end,
+    this.air = 0,
     this.look,
     this.showTranslation = true,
     this.translationKey = Lyrics.fileTranslation,
@@ -2781,6 +3115,7 @@ class LyricLineView extends StatelessWidget {
   static const restScale = 0.92;
   static const chatWidth = 0.82;
 
+  final double air;
   final LyricLine line;
   final LineState state;
   final ValueListenable<Duration> clock;
@@ -2863,6 +3198,7 @@ class LyricLineView extends StatelessWidget {
     final translation = showTranslation
         ? line.translationIn(translationKey)
         : null;
+    final under = EdgeInsets.only(top: 4 * lyricRoom(context, air));
     final Widget body =
         line.extra.isEmpty && romaji == null && translation == null
         ? content
@@ -2875,7 +3211,7 @@ class LyricLineView extends StatelessWidget {
               content,
               if (romaji != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: under,
                   child: Text(
                     romaji,
                     style: EggFont.withLook(_lyricRomajiStyle, look),
@@ -2883,7 +3219,7 @@ class LyricLineView extends StatelessWidget {
                 ),
               if (translation != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: under,
                   child: Text(
                     translation,
                     style: EggFont.withLook(_lyricTranslationStyle, look),
@@ -2891,7 +3227,7 @@ class LyricLineView extends StatelessWidget {
                 ),
               for (final e in line.extra)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: under,
                   child: Text(
                     e,
                     style: EggFont.withLook(_lyricExtraStyle, look),

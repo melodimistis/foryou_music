@@ -21,6 +21,11 @@
   <img src="docs/readme/lyrics.png" alt="Lyrics" width="180">
 </p>
 
+<p align="center">
+  <img src="docs/readme/desktop_player.png" alt="Player with lyrics on desktop" width="370">
+  <img src="docs/readme/desktop_window.png" alt="Player in its own window" width="370">
+</p>
+
 ---
 
 ForYou Music plays the songs sitting in your folders. There is no account, no streaming and no ads. Your library, favourites, playlists and play history are kept on your device, and the app shapes itself around what you actually listen to.
@@ -34,11 +39,12 @@ It runs on **Android** and **Linux**. Windows builds are possible but not a prio
 Some songs the developer loves come with something extra. Play one of them and the player changes with the song: the cover turns into a hospital monitor with a heartbeat seek bar, the whole app goes pixel art, or the screen gets cinema bars for the ending credits. Each one is made for that song, from its lyrics, cover and music video.
 
 <p align="center">
-  <img src="docs/readme/egg_the_cure.gif" alt="the cure by Olivia Rodrigo" width="240">
-  <img src="docs/readme/egg_jellyous.gif" alt="jellyous by ILLIT" width="240">
-  <img src="docs/readme/egg_midnight.gif" alt="Midnight Fiction by ILLIT" width="240">
+  <img src="docs/readme/egg_the_cure.gif" alt="the cure by Olivia Rodrigo" width="180">
+  <img src="docs/readme/egg_jellyous.gif" alt="jellyous by ILLIT" width="180">
+  <img src="docs/readme/egg_midnight.gif" alt="Midnight Fiction by ILLIT" width="180">
+  <img src="docs/readme/egg_snow.png" alt="All I Want for Christmas Is You by Mariah Carey" width="180">
 </p>
-<p align="center"><sub><em>the cure</em> (Olivia Rodrigo) · <em>jellyous</em> (ILLIT) · <em>Midnight Fiction</em> (ILLIT)</sub></p>
+<p align="center"><sub><em>the cure</em> (Olivia Rodrigo) · <em>jellyous</em> (ILLIT) · <em>Midnight Fiction</em> (ILLIT) · <em>All I Want for Christmas Is You</em> (Mariah Carey)</sub></p>
 
 A surprise only starts when the song really is that song (the title, artist and length must match, plus the album, year or track number), so other versions and covers stay normal. Double tap anywhere to stop one, and it ends by itself with the song. Which songs have one? Play your library and see.
 
@@ -48,6 +54,11 @@ A surprise only starts when the song really is that song (the title, artist and 
 - **Keeps up with your files.** Rescan picks up new, changed and removed songs. If you move a file somewhere else inside your folders, it keeps its play count, favourite and playlists.
 - **Home built from your listening.** "As always", "Recently", "Long time no hear" and picks based on the genres you play most.
 - **Lyrics that follow along.** Timed `.lrc` files scroll with the song, and the enhanced format lights up word by word. A second line with the same time, like romanization or a translation, shows smaller underneath.
+- **At home on a big screen.** On desktop the player opens as a panel on the right. Make it wide and the cover, title and controls sit together on the left while large lyrics fill the right.
+- **The player in its own window** (Linux). Keep it small for just the cover, or make it wide and low for a long bar. Right-click it to keep it on top (not available on the COSMIC desktop) or to send it back to the main window.
+- **Home screen widget** (Android). Resize it to change what it shows: small is the cover, wide adds the buttons, tall adds the lyrics and progress.
+- **Swipe through it** (phones). Swipe up on the small player to open it and down to close it. Swipe the cover left for the next song, right for the previous one.
+- **Seven languages.** English, Indonesian, Russian, Japanese, Korean, and Simplified and Traditional Chinese. ForYou follows your device, or you can pick one in Settings > General > Language.
 - **Library you can browse.** Songs, albums, artists and playlists, with search, favourites and a fast scroller for big collections.
 - **Your queue, your way.** Play next or add to the queue from any song, album, artist or playlist, then reorder or remove songs in the queue.
 - **Play or shuffle a whole album, or all of them.** Albums and playlists have Play and Shuffle buttons. Long press them on an album to keep going through all your albums, once or on repeat.
@@ -111,7 +122,7 @@ Put a `.lrc` file with the same name next to the song (`Song.mp3` and `Song.lrc`
 For word-by-word highlighting, give each word its own time:
 
 ```
-[00:12.00]<00:12.00>Hello <00:12.40>darkness <00:13.10>my <00:13.40>old <00:13.80>friend
+[00:12.00]<00:12.00>Every <00:12.40>window <00:13.10>keeps <00:13.40>its <00:13.80>light
 ```
 
 For romanization or a translation, add a second line with the same time right below the original. It shows smaller, under the lyric:
@@ -120,6 +131,8 @@ For romanization or a translation, add a second line with the same time right be
 [00:16.00]사랑해
 [00:16.00]saranghae
 ```
+
+For translations in more than one language, put one file per language next to the song, such as `Song.id.lrc` or `Song.ja.lrc`, with the same times as the original. The translate button below the lyrics lets you pick one.
 
 Some `.lrc` files from lyric sites already carry a translation and a romanization for every line, in hidden `[x-translation:…]` and `[x-romaji:…]` tags. ForYou shows them under the lyric, and the translate button below the lyrics shows or hides them. Translations that only repeat the original line are left out.
 

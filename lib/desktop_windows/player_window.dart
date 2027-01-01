@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -400,10 +401,16 @@ double bounded(double value, double low, double high) =>
     value.clamp(low, high).toDouble();
 
 class ScaledLyrics extends StatelessWidget {
-  const ScaledLyrics({super.key, required this.song, required this.scale});
+  const ScaledLyrics({
+    super.key,
+    required this.song,
+    required this.scale,
+    this.air = 0,
+  });
 
   final Song song;
   final double scale;
+  final double air;
 
   @override
   Widget build(BuildContext context) {
@@ -411,7 +418,7 @@ class ScaledLyrics extends StatelessWidget {
       data: MediaQuery.of(
         context,
       ).copyWith(textScaler: TextScaler.linear(scale)),
-      child: PlayerLyrics(song: song, title: false),
+      child: PlayerLyrics(song: song, title: false, air: air),
     );
   }
 }
@@ -420,8 +427,8 @@ class WideLayout extends StatelessWidget {
   const WideLayout({super.key, required this.song, required this.size});
 
   static const top = 32.0;
-  static const lyricsWidth = 720.0;
   static const extrasFrom = 230.0;
+  static const fullCover = 330.0;
 
   final Song song;
   final Size size;
@@ -429,67 +436,95 @@ class WideLayout extends StatelessWidget {
   static double scaleFor(Size size) =>
       bounded(math.min(size.width / 760, size.height / 440), 1, 1.6);
 
-  static double lyricsScale(Size size) =>
-      bounded(math.min(size.width / 900, size.height / 520), 0.75, 1.3);
+  static double roomyFor(Size size) => bounded((size.width - 900) / 400, 0, 1);
 
   static double padFor(Size size) => bounded(size.height * 0.05, 16, 36);
 
-  static double coverFor(Size size) {
-    final k = scaleFor(size);
-    final room = size.height - top - padFor(size) - 60 - 84 * k;
-    return math.max(64, math.min(size.width * 0.36, math.min(room, 560)));
+  static double _roomFor(Size size) =>
+      math.max(64, size.height - top - padFor(size) - 60 - 84 * scaleFor(size));
+
+  static WideCard _cardFor(Size size) => WideCard.of(
+    size,
+    cover: math.min(WideCard.coverFor(size, 0, aside: true), _roomFor(size)),
+  );
+
+  static double coverFor(Size size) => lerpDouble(
+    math.min(size.width * 0.36, math.min(_roomFor(size), 560)),
+    _cardFor(size).width,
+    roomyFor(size),
+  )!;
+
+  static double coverLeft(Size size) =>
+      lerpDouble(padFor(size), _cardFor(size).left, roomyFor(size))!;
+
+  static (double, double) lyricsSpan(Size size) {
+    final pad = padFor(size);
+    final card = _cardFor(size);
+    final t = roomyFor(size);
+    final usual = coverFor(size) + pad * 2.5;
+    return (
+      lerpDouble(usual, card.wordsLeft, t)!,
+      lerpDouble(size.width - usual - pad, card.wordsWidth, t)!,
+    );
+  }
+
+  static double lyricsScale(Size size) {
+    final usual = math.min(size.width / 900, size.height / 520);
+    final wide = WideCard.lyricsScale(
+      Size(_cardFor(size).wordsWidth, size.height - top - padFor(size)),
+    );
+    return lerpDouble(bounded(usual, 0.75, 1.3), wide, roomyFor(size))!;
   }
 
   @override
   Widget build(BuildContext context) {
-    final k = scaleFor(size);
-    final pad = padFor(size);
+    final t = roomyFor(size);
     final cover = coverFor(size);
-    final lyrics = lyricsScale(size);
+    final k = lerpDouble(
+      scaleFor(size),
+      math.min(scaleFor(size), math.max(1.0, cover / fullCover)),
+      t,
+    )!;
+    final left = coverLeft(size);
+    final (words, width) = lyricsSpan(size);
     final extras = cover >= extrasFrom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(pad, top, pad, pad),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: cover + pad * 1.5 + lyricsWidth * lyrics,
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: cover,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.fromLTRB(left, top, 0, padFor(size)),
+      child: Row(
+        children: [
+          SizedBox(
+            width: cover,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                WindowCover(
+                  coverKey: song.coverKey,
+                  size: cover,
+                  radius: 14 * k,
+                ),
+                const SizedBox(height: 16),
+                Row(
                   children: [
-                    WindowCover(
-                      coverKey: song.coverKey,
-                      size: cover,
-                      radius: 14 * k,
+                    Expanded(
+                      child: SongTitle(song: song, size: 18 * k),
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SongTitle(song: song, size: 18 * k),
-                        ),
-                        if (extras) SongButtons(song: song, size: 22 * k),
-                      ],
-                    ),
-                    const SizedBox(height: 28, child: PlayerSeekBar()),
-                    Center(
-                      child: Transport(size: 36 * k, extras: extras),
-                    ),
+                    if (extras) SongButtons(song: song, size: 22 * k),
                   ],
                 ),
-              ),
-              SizedBox(width: pad * 1.5),
-              Expanded(
-                child: ScaledLyrics(song: song, scale: lyrics),
-              ),
-            ],
+                const SizedBox(height: 28, child: PlayerSeekBar()),
+                Center(
+                  child: Transport(size: 36 * k, extras: extras),
+                ),
+              ],
+            ),
           ),
-        ),
+          SizedBox(width: words - left - cover),
+          SizedBox(
+            width: width,
+            child: ScaledLyrics(song: song, scale: lyricsScale(size), air: t),
+          ),
+        ],
       ),
     );
   }
